@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyphbound: SAT creature quest</title>
+<meta name="claude:search" content="A creature-catching roguelite battle game for SAT practice. The player picks moves for ink creatures called glyphs, and each move asks a digital-SAT Reading and Writing or Math question in that move's topic; right answers hit, wrong ones miss. Eight SAT-topic types with a type-advantage cycle, Ink Jars to catch 160 glyphs, a boss every five waves, rewards between waves and a saved Glyphdex. Looks like a colorful turn-based monster battle screen above an exam-style question card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#17142b;--field:#2a2252;--ground:#3b2f72;--ink:#f4f1ff;--mute:#b9b2d9;--card:#fbfaf7;--cink:#1d1b26;--line:#dedbe6;--acc:#ff6b4a;--sup:#7ad7ff;--good:#2fbf71;--bad:#e5484d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sup);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:10px 18px;max-width:1240px;margin:auto}
+header h1{font-size:20px;margin:0;font-weight:800}
+.brand{display:flex;align-items:center;gap:12px}
+.back{background:var(--field);color:var(--ink);padding:6px 14px;font-weight:600;font-size:14px;border:2px solid #4d3f92}
+.back.arm{background:var(--acc);border-color:var(--acc)}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-weight:600;color:var(--mute)}
+.stats b{color:var(--ink)}
+/* arena */
+.arena{position:relative;height:clamp(280px,44vh,420px);overflow:hidden;background:linear-gradient(#2a2252 62%,#3b2f72 62%);border-block:4px solid #0d0b1a}
+.sky i{position:absolute;width:3px;height:3px;background:#fff;opacity:.5;border-radius:1px}
+.plat{position:absolute;border-radius:50%;background:#4d3f92;border:3px solid #0d0b1a}
+.plat.pe{right:3%;top:41%;width:clamp(130px,26vw,250px);height:34px}
+.plat.pp{left:2%;bottom:5%;width:clamp(150px,30vw,280px);height:40px}
+.spr{position:absolute;z-index:2}
+.spr svg{width:100%;height:auto;display:block}
+#eWrap{right:calc(3% + clamp(10px,2vw,25px));top:6%;width:clamp(105px,20vw,200px)}
+#pS{left:calc(2% + clamp(10px,2vw,30px));bottom:7%;width:clamp(125px,24vw,230px)}
+.ibox{position:absolute;z-index:3;background:var(--card);color:var(--cink);border:3px solid #0d0b1a;border-radius:12px;padding:7px 12px 9px;width:min(250px,46vw);box-shadow:0 5px 0 #0d0b1a80;font-size:14px}
+.ibox.eb{left:3%;top:6%}.ibox.pb{right:3%;bottom:8%}
+.nm{font-weight:800;font-size:16px;display:flex;justify-content:space-between;gap:8px;line-height:1.2}
+.nm .lv{font-weight:600;color:#5b5670;white-space:nowrap}
+.tl{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:3px 0 5px}
+.tc{display:inline-block;color:#0d0b1a;font-weight:700;font-size:12px;padding:1px 8px;border-radius:99px;border:2px solid #0d0b1a}
+.boss{background:var(--acc);color:#fff;font-size:11px;padding:1px 6px;border-radius:6px;margin-right:4px;vertical-align:2px}
+.own{font-size:11px;color:#5b5670}
+.hp{height:10px;background:#d9d5e6;border-radius:6px;overflow:hidden;border:2px solid #0d0b1a}
+.hp i{display:block;height:100%;transition:width .5s}
+.hpn{font-size:13px;font-weight:600;text-align:right;color:#3b3650}
+.xp{height:5px;background:#d9d5e6;border-radius:3px;overflow:hidden}.xp i{display:block;height:100%;background:var(--sup)}
+.pips{display:inline-flex;gap:3px;margin-left:auto}.pips i{width:9px;height:9px;border-radius:50%;background:var(--good);border:1.5px solid #0d0b1a}.pips i.out{background:#9a96a8}.pips i.on{outline:2px solid var(--acc)}
+.wchip{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;font-weight:800;font-size:14px;background:#0d0b1acc;padding:2px 12px;border-radius:99px;white-space:nowrap}
+#jar{position:absolute;left:50%;bottom:6%;width:34%;margin-left:-17%;z-index:3;pointer-events:none}
+#jar svg{width:100%;height:auto;display:block}
+#jar.throw{animation:throw .6s ease-out}
+@keyframes throw{from{transform:translate(-45vw,30vh) rotate(-540deg) scale(.6)}to{transform:none}}
+#jar.wob{animation:wob .6s}
+@keyframes wob{25%{transform:rotate(-18deg)}75%{transform:rotate(18deg)}}
+#jar.done{filter:drop-shadow(0 0 10px #ffcf4a)}
+#eS.in{transform:scale(0) translateY(60px);opacity:0;transition:.3s}
+.pop{position:absolute;z-index:5;font-weight:800;font-size:30px;pointer-events:none;animation:up 1s forwards;text-shadow:0 3px 0 #0008}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+.hit{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-10px)}50%{transform:translateX(8px)}75%{transform:translateX(-5px)}}
+.lunge{animation:lunge .35s}@keyframes lunge{50%{transform:translate(40px,-20px)}}
+.lungeE{animation:lungeE .35s}@keyframes lungeE{50%{transform:translate(-40px,20px)}}
+.faint{animation:faint .7s forwards}@keyframes faint{to{transform:translateY(40px);opacity:0}}
+.log{max-width:1000px;margin:0 auto;background:#0d0b1a;padding:12px 18px;min-height:52px;font-weight:600;font-size:16px;border-radius:0 0 12px 12px}
+/* panels */
+main{max-width:1000px;margin:14px auto 40px;padding:0 14px}
+.card{background:var(--card);color:var(--cink);border-radius:16px;padding:clamp(14px,3vw,24px);box-shadow:0 14px 40px #0007}
+.card[hidden]{display:none}
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.mv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;text-align:left;background:#fff;border:2px solid var(--line);border-left:10px solid var(--tc);color:var(--cink);padding:10px 12px}
+.mv:hover:not(:disabled){border-color:#8f86b8;border-left-color:var(--tc)}
+.mv.cool{opacity:.5;cursor:default;background:#f1eff6}
+.mv .rc{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:#fff;background:#6b6680;padding:1px 8px;border-radius:99px;vertical-align:2px}
+.mv .k{grid-row:span 3;width:26px;height:26px;border-radius:50%;background:#ece9f6;display:grid;place-items:center;font-weight:800;font-size:13px;align-self:center}
+.mv>*:not(.k){grid-column:2}
+.mv b{font-size:17px}
+.mv small{color:#5b5670;font-size:13px;line-height:1.35}
+.mv em{font-style:normal;font-weight:700;font-size:13px}
+.mv em.se{color:#1c8a50}.mv em.nve{color:#c22f34}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acts button{background:#ece9f6;color:#3b2f72;font-weight:700;padding:8px 16px}
+.acts .catch{background:var(--acc);color:#fff}
+.acts button:disabled{opacity:.4;cursor:default}
+.busy{opacity:.5;pointer-events:none}
+.meta{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:14px;font-weight:600;color:#5b5670;margin-bottom:12px}
+.chip{background:#ece9f6;color:#3b2f72;padding:3px 10px;border-radius:99px}
+.pips2 i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d6d2e3;margin-right:3px}.pips2 i.on{background:var(--acc)}
+.timer{flex:1 1 140px;display:flex;align-items:center;gap:8px}
+.tbar{height:10px;flex:1;background:#e6e3ee;border-radius:6px;overflow:hidden}.tbar i{display:block;height:100%;background:#3b2f72}
+.timer.low .tbar i{background:var(--bad)}
+.passage{font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.65;border-left:4px solid #3b2f72;padding:2px 0 2px 16px;margin:0 0 14px;max-width:72ch}
+.passage table{border-collapse:collapse;font-family:Outfit,sans-serif;font-size:15px;margin:10px 0}
+.passage td,.passage th{border:1px solid #c9c5d6;padding:5px 12px;text-align:center}
+.passage ul{margin:6px 0;padding-left:20px}
+.q{font-weight:600;font-size:17px;margin:0 0 14px}
+.choices{display:grid;gap:10px}
+.ch{display:flex;gap:8px;align-items:stretch}
+.ch .pick{flex:1;display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:2px solid var(--line);color:var(--cink);padding:10px 14px}
+.ch .pick:hover{border-color:#8f86b8}
+.ch .pick b{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid #3b2f72;display:grid;place-items:center;font-size:14px}
+.ch.sel .pick{border-color:#3b2f72;background:#f0edfa}.ch.sel .pick b{background:#3b2f72;color:#fff}
+.ch.x .pick{opacity:.45;text-decoration:line-through}
+.ch.right .pick{border-color:var(--good);background:#e6f7ee}.ch.wrong .pick{border-color:var(--bad);background:#fdecec}
+.ch .xo{flex:none;width:48px;background:transparent;border:2px solid var(--line);color:#6b6680;font-size:13px;text-decoration:line-through}
+.grid input{font:600 20px Outfit,sans-serif;padding:10px 14px;width:min(260px,100%);border:2px solid var(--line);border-radius:10px;color:var(--cink);background:#fff}
+.grid p{font-size:14px;color:#5b5670;margin:6px 0 0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:18px}
+.items button{background:#ece9f6;color:#3b2f72;padding:6px 12px;font-size:14px;font-weight:600}
+.go{background:var(--acc);color:#fff;font-weight:800;padding:10px 26px;font-size:17px}
+.go:disabled{opacity:.45;cursor:default}
+.ex{margin-top:16px;border-radius:12px;padding:14px 16px;background:#f3f1f8}
+.ex h3{margin:0 0 6px;font-size:18px}.ex.ok h3{color:#1c8a50}.ex.no h3{color:#c22f34}
+.ex p{margin:0;max-width:75ch}
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:none}
+.overlay.on{display:block}
+.inner{max-width:960px;margin:auto;padding:clamp(22px,5vw,56px) 18px}
+.inner h2{font-size:clamp(34px,6vw,52px);line-height:1.05;margin:0 0 12px;font-weight:800}
+.inner h3{font-size:20px;margin:28px 0 10px}
+.inner p{color:var(--mute);max-width:68ch}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;align-items:center}
+.hero .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end}
+@media(max-width:640px){.hero{grid-template-columns:minmax(0,1fr)}}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.opts button{background:var(--field);color:var(--ink);text-align:left;padding:14px 16px;border:2px solid #4d3f92;display:block}
+.opts button:hover:not(:disabled),.opts button:focus-visible{border-color:var(--acc)}
+.opts button:disabled{opacity:.4;cursor:default}
+.opts strong{display:block;font-size:18px}
+.opts span{display:block;color:var(--mute);font-size:14px}
+.opts .cx{background:transparent;border-style:dashed;text-align:center}
+.opts svg{width:110px;height:auto;display:block;margin:0 auto 4px}
+.pc{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:center}
+.pc svg{width:72px;margin:0}
+.pc .hp{margin-top:5px}
+.dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.dex button{background:var(--field);border:2px solid #4d3f92;padding:4px;min-height:0;color:var(--ink);font-size:11px}
+.dex button:hover{border-color:var(--acc)}
+.dex svg{width:100%;height:auto}
+.cov{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px 28px}.cov h4{margin:0 0 6px;font-size:15px}.cov ul{list-style:none;margin:0;padding:0;font-size:14px;color:var(--mute)}.cov li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #2f2860;padding:4px 0}.cov li b{color:var(--ink);font-weight:600}
+.ptarget{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;background:#fff6e0;border:2px solid #ffcf4a;border-radius:12px;padding:8px 12px;margin-bottom:12px;font-size:14px;color:#5b4300}
+.ptarget b{color:#3b2f00}.mix{margin-left:auto;font:inherit;font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid #c9a227;background:#fffbea;color:#3b2f00;cursor:pointer}#qitems .mix{margin:0 6px 0 0}
+.mv.tg{box-shadow:0 0 0 3px #ffcf4a;background:#fffdf3}
+.mv .tgl{color:#a86a08}
+.mv.ps{border-left-color:#ffcf4a;background:linear-gradient(90deg,#fff8e1,#fff)}
+.mv.ps .k{background:#ffcf4a}
+.focus{display:flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:#a8381f;margin-top:4px}
+.focus i{width:12px;height:6px;border-radius:3px;background:#d9d5e6}.focus i.on{background:linear-gradient(90deg,#ff6b4a,#ffb13b)}
+.tip{margin-top:12px;border-radius:12px;padding:12px 16px;background:#fff6e0;border:2px solid #ffcf4a;color:#3b2f00}
+.tip b{display:block;margin-bottom:4px}.tip p{margin:0;max-width:75ch}
+.tipd{margin-top:10px;background:#fff6e0;color:#3b2f00;border:1px solid #ffcf4a;padding:8px 14px}.tipd summary{font-size:14px}.tipd p{margin:6px 0 0}
+.inkg{font-size:14px;color:#a86a08;margin-left:6px}
+.elite{background:#8f4ae0;color:#fff;font-size:11px;padding:1px 6px;border-radius:6px;margin-right:4px;vertical-align:2px}
+.cov li{align-items:center}.cov li span{flex:1}.cov .mst{flex:0 0 70px;height:8px;background:#2f2860;border-radius:4px;overflow:hidden}.cov .mst i{display:block;height:100%;background:var(--sup)}.cov li b{flex:0 0 42px;text-align:right}.cov small{color:#8a83b3}
+#pkS .tip{margin-bottom:6px}
+.inner .tip p,.inner .tip b{color:#3b2f00}
+.hm{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);cursor:pointer}.hm input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#ff8a3d}.hm b{display:block}.hm span{font-size:15px;line-height:1.45}#cont .contb{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 4px;padding:14px 18px;border-radius:14px;border:2px solid #ffcf4a;background:#2a2252;color:#fff;font:inherit;text-align:left;cursor:pointer}#cont .contb svg{width:56px;height:56px;flex:none}#cont .contb strong{display:block;font-size:18px}#cont .contb span{color:#d9d4ff;font-size:14px}
+.hint .fcard{background:#fffdf5;border:1px solid #f1d78a;border-radius:10px;padding:8px 12px;margin-top:8px}.hint .fcard i{font-style:normal;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#8a6500}.hint .fm{font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.6;margin:4px 0;color:#2a2000}.hint .fcard p{font-size:14px;margin:2px 0 0}.hint .rules{margin:6px 0 0;padding-left:20px}.hint .rules li{margin:4px 0;color:#3b2f00}.inner .hint .rules b,.hint .rules b,.hint .goal b{display:inline;margin:0;color:#7a4b00}.hint p b{display:inline;margin:0;color:#7a4b00}.hint .claim{font-style:italic}.hint .xnote{font-size:13px;margin-top:6px;opacity:.85}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 24px}
+.rules div{border-top:2px solid #4d3f92;padding-top:8px}
+.rules b{color:var(--sup)}
+.rules p{margin:4px 0 0;font-size:15px}
+.cycle{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.cycle .tc{font-size:14px;padding:3px 10px}
+.cycle i{font-style:normal;color:var(--mute);font-weight:800}
+.tmap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:4px 18px;font-size:15px;color:var(--mute)}
+.big{display:flex;flex-wrap:wrap;gap:12px 40px;margin:18px 0}
+.big div{font-size:15px;color:var(--mute)}.big b{display:block;font-size:44px;color:var(--ink);line-height:1}
+.dom{display:grid;gap:10px;margin:16px 0}
+.dom .r{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 60px;gap:10px;align-items:center;font-size:15px}
+.dom .bar{height:16px;background:#2a2252;border-radius:8px;overflow:hidden}.dom .bar i{display:block;height:100%;background:var(--sup)}
+.team{display:flex;flex-wrap:wrap;gap:8px}.team div{width:90px;text-align:center;font-size:12px;color:var(--mute)}
+details{background:var(--field);border-radius:12px;padding:12px 16px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+.miss{border-top:1px solid #4d3f92;padding:10px 0;font-size:15px}.miss p{color:var(--ink);margin:4px 0}.miss .a{color:var(--sup)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btns button{padding:10px 22px;font-weight:700}
+@media(max-width:560px){.wchip{display:none}.ibox{font-size:12px;padding:5px 9px 7px}.nm{font-size:14px}.ibox.pb{bottom:4%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><button class="back" id="back" hidden>← Back to menu</button><h1>Glyphbound</h1></div>
+  <div class="stats"><span>Wave <b id="sWave">0</b></span><span>Ink <b id="sInk">0</b></span><span>Glyphdex <b id="sDex">0</b>/160</span><span>Best wave <b id="sBest">0</b></span></div>
+</header>
+<div class="arena" id="arena">
+  <div class="sky" id="sky"></div>
+  <div class="wchip" id="wchip">Wave 1</div>
+  <div class="plat pe"></div><div class="plat pp"></div>
+  <div class="ibox eb" id="eBox"></div>
+  <div class="spr" id="eWrap"><div id="eS"></div><div id="jar"></div></div>
+  <div class="spr" id="pS"></div>
+  <div class="ibox pb" id="pBox"></div>
+</div>
+<div class="log" id="log" aria-live="polite">Choose a starter to begin.</div>
+<main>
+  <div class="card" id="cmd"><div class="ptarget" id="ptarget"></div><div class="moves" id="moves"></div><div class="acts" id="acts"></div></div>
+  <div class="card" id="qc" hidden>
+    <div class="meta"><span class="chip" id="dom">Topic</span><span class="chip" id="skl" style="background:#fff0eb;color:#a8381f">Skill</span><span class="pips2" id="pips"></span><div class="timer" id="timer"><span id="tT">0:00</span><div class="tbar"><i id="tB"></i></div></div></div>
+    <div class="passage" id="pas"></div>
+    <p class="q" id="qq"></p>
+    <div id="ans"></div>
+    <div id="exBox"></div>
+    <div class="row"><div class="items" id="qitems"></div><button class="go" id="go" disabled>Lock in</button></div>
+  </div>
+</main>
+
+<div class="overlay on" id="start"><div class="inner">
+  <div class="hero">
+    <div>
+      <h2>Glyphbound</h2>
+      <p>Battle and catch 160 ink creatures called glyphs. Every turn starts with an SAT question of random topic and difficulty. Answer right and you choose your move; answer wrong and you lose your turn. Harder questions hit harder. Beat a boss every 5 waves and see how far your party can climb.</p>
+    </div>
+    <div class="trio" id="heroSpr"></div>
+  </div>
+  <div id="cont"></div>
+  <label class="hm"><input type="checkbox" id="focusMode"> <span><b>Focus on my weak spots</b> About 3 in 4 questions come from your weakest skills (saved below). You can switch this during a run too.</span></label>
+  <label class="hm"><input type="checkbox" id="twinMode"> <span><b>Practice 7 Twins</b> Only questions built to match your SAT Practice 7 test: every Math question has a twin with new numbers each time, plus new Reading &amp; Writing passages that test the same skills.</span></label>
+  <label class="hm"><input type="checkbox" id="hardMode"> <span><b>SAT Hard Mode</b> Every question is top difficulty, like the hardest questions on the real test. Rewards are the same, so it's purely for training.</span></label>
+  <h3>Choose your starter</h3>
+  <div class="opts" id="starters"></div>
+  <h3 id="dexH">Your Glyphdex</h3>
+  <p id="dexP"></p>
+  <div class="dex" id="dex"></div>
+  <h3>How it works</h3>
+  <div class="rules">
+    <div><b>Question first</b><p>Each turn you get a random SAT question. Right = you choose one of your moves, throw an Ink Jar, switch, or use an item. Wrong = you lose your turn and the enemy attacks. Answer within half the timer for a critical hit.</p></div>
+    <div><b>Harder questions hit harder</b><p>Easy questions give normal damage, medium ×1.2 and hard ×1.5, and pay more Ink. Bosses ask only hard questions. Power 65 moves need 1 turn to recharge and power 90 moves need 2; enemies follow the same rules.</p></div>
+    <div><b>Types</b><p>Each of the 8 types is an SAT topic. A type deals 2× damage to the next type in the cycle and 0.5× to the one before it. Moves that match your glyph's type get +50%.</p></div>
+    <div><b>Catching</b><p>After a right answer, throw an Ink Jar instead of attacking. Lower HP and fast answers mean better odds. Party of up to 6.</p></div>
+    <div><b>Bosses and rewards</b><p>Every 5th wave is a crowned boss with extra HP. After each wave, pick a reward: potions, jars, revives, rare quills, move scrolls, or erasers.</p></div>
+    <div><b>Topic match and weak spots</b><p>Moves whose topic matches the question you just answered get +50% damage. Turn on "Weak spots" to get most questions from your weakest skills.</p></div>
+    <div><b>Focus streak</b><p>Every right answer in a row adds 1 Focus, up to 5. Each point gives +10% damage and better catch odds. A wrong answer resets it.</p></div>
+    <div><b>Choose your path</b><p>After each wave, pick where to go: Battle, Elite battle, Ink Shop, Rest Spring, Study Hall, Rematch (retry questions you missed) or Mystery. Earn Ink for right answers and wins.</p></div>
+    <div><b>Learn as you play</b><p>Every SAT skill has a strategy tip. It appears after a wrong answer, and a Hint gives you the formulas (Math) or the goal plus a crossed-out wrong answer (Reading &amp; Writing). Your mastery of all 30 skills is saved below.</p></div>
+    <div><b>Keep what you catch</b><p>Every glyph you catch is saved to your Glyphdex, and any of them can be your starter on a future run. Some come in a rare gold color.</p></div>
+  </div>
+  <h3>Type cycle</h3>
+  <div id="chartStart"></div>
+  <h3 id="covH">Your skill mastery</h3>
+  <p>Questions are written to match the official skill categories and question formats of the digital SAT. Math questions are templates that generate new numbers each time. For extra practice with official items, use the <a href="https://satsuitequestionbank.collegeboard.org/" target="_blank" rel="noopener" style="color:var(--sup)">College Board SAT Suite Question Bank</a>.</p>
+  <div class="cov" id="cov"></div>
+</div></div>
+
+<div class="overlay" id="pick"><div class="inner"><h2 id="pkT"></h2><div id="pkS"></div><div class="opts" id="pkG" style="margin-top:18px"></div></div></div>
+<div class="overlay" id="end"><div class="inner" id="endIn"></div></div>
+
+<script src="mon.js"></script>
+<script src="tips.js"></script><script src="hints.js"></script>
+<script src="rw.js"></script>
+<script src="rw2.js"></script>
+<script src="rw3.js"></script>
+<script src="rw4.js"></script>
+<script src="rw5.js"></script><script src="rwfix.js"></script><script src="rw6.js"></script><script src="rw7.js"></script><script src="rw8.js"></script>
+<script src="math.js"></script>
+<script src="math2.js"></script><script src="math3.js"></script><script src="math4.js"></script>
+<script>
+{
+const {TYPES:T,FORMS:F,MOVES:MV,eff,spName,sprite}=window.GLYPH;
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('inkspire_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('inkspire_'+k,JSON.stringify(v))}catch(e){}}};
+const RUNKEY='run';let lastRun=null;
+function saveRun(){if(!G)return;try{const o=Object.assign({},G,{used:[...G.used],after:null,pend:null,quiz:null,learnQ:[]});lastRun=JSON.parse(JSON.stringify(o));store.set(RUNKEY,lastRun)}catch(e){}}
+function clearRun(){lastRun=null;try{localStorage.removeItem('inkspire_'+RUNKEY)}catch(e){}}
+window.claude?.hot?.snapshot?.(()=>({run:lastRun}));
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const JAR=`<svg viewBox="0 0 40 44" aria-hidden="true"><rect x="13" y="2" width="14" height="8" rx="2" fill="#c9792f" stroke="#0d0b1a" stroke-width="2.5"/><path d="M10 14Q10 10 14 10H26Q30 10 30 14L33 37Q33 42 28 42H12Q7 42 7 37Z" fill="#d2e8ff" stroke="#0d0b1a" stroke-width="2.5"/><path d="M8.5 25H31.5L33 37Q33 42 28 42H12Q7 42 7 37Z" fill="#3b2f72"/><path d="M13 16v6" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+
+/* ---------- questions ---------- */
+const stripT=s=>String(s).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+function rwSkill(r){const [d,,p,q,c]=r;if(r[6])return r[6];
+ if(d==='Standard English Conventions'){const ws=c.map(x=>stripT(x).replace(/[^A-Za-z' ]/g,'').replace(/\s+/g,' ').trim().toLowerCase());return new Set(ws).size===1?'Boundaries':'Form, Structure, and Sense'}
+ if(d==='Expression of Ideas')return /notes/.test(p)?'Rhetorical Synthesis':'Transitions';
+ if(d==='Craft and Structure'){if(/Text 1/.test(p))return 'Cross-Text Connections';if(/word or phrase|most nearly mean/.test(q))return 'Words in Context';return 'Text Structure and Purpose'}
+ if(/<table/.test(p)&&/table|graph|data/i.test(q))return 'Command of Evidence: Quantitative';
+ if(/support|illustrate|weaken|quotation/i.test(q))return 'Command of Evidence: Textual';
+ if(/most logically completes/.test(q))return 'Inferences';
+ return 'Central Ideas and Details'}
+const RWALL=['RW','RW2','RW3','RW4','RW5','RW6','RW7','RW8'].flatMap(k=>window[k]||[]),MTALL=[...(window.MT||[]),...(window.MT2||[]),...(window.MT3||[]),...(window.MT4||[])];
+const RWTW=new Set(window.RW8||[]);
+const QS=[...RWALL.map((r,i)=>({id:'r'+i,s:'rw',d:r[0],l:r[1],p:r[2],q:r[3],c:r[4],ex:r[5],k:rwSkill(r),tw:RWTW.has(r)})),...MTALL.map((t,i)=>({id:'m'+i,s:'m',d:t.d,l:t.l,g:t.g,k:t.k||t.d,tw:!!t.tw}))];
+const SKILLS={};QS.forEach(q=>{const a=SKILLS[q.d]||(SKILLS[q.d]={});a[q.k]=(a[q.k]||0)+1});
+function inst(t){
+  let r=null;
+  if(t.g){for(let k=0;k<80&&!r;k++){const v=t.g();if(v&&(!v.c||new Set(v.c).size===v.c.length))r=v}}
+  else r={p:t.p,q:t.q,c:t.c,ex:t.ex};
+  const o=Object.assign({},r,{id:t.id,s:t.s,d:t.d,l:t.l,k:t.k});
+  if(o.c){const idx=o.c.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}o.c=idx.map(i=>r.c[i]);o.a=idx.indexOf(0)}
+  return o;
+}
+const SKDOM={};QS.forEach(q=>SKDOM[q.k]=q.d);
+const mast=()=>store.get('skill',{});
+const score=(k,M)=>{const v=(M||mast())[k]||{r:0,t:0};return (v.r+1)/(v.t+2)};
+const shuf=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+function weakSkill(dom){const M=mast();return shuf(Object.keys(SKILLS[dom])).sort((a,b)=>score(a,M)-score(b,M))[0]}
+function weakSkillAll(){const M=mast();return pickR(shuf(Object.keys(SKDOM)).sort((a,b)=>score(a,M)-score(b,M)).slice(0,3))}
+function domScore(d,M){let r=0,t=0;for(const k in SKILLS[d]){const v=M[k];if(v){r+=v.r;t+=v.t}}return (r+1)/(t+2)}
+function pickTarget(){const M=mast();return pickR(shuf(T.map(t=>t.d)).sort((a,b)=>domScore(a,M)-domScore(b,M)).slice(0,2))}
+function leanSkill(dom){if(Math.random()<.5)return null;const M=mast(),ks=Object.keys(SKILLS[dom]),w=ks.map(k=>1.15-score(k,M));let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<ks.length;i++){x-=w[i];if(x<=0)return ks[i]}return ks[0]}
+const tipHTML=k=>TIPS[k]?`<div class="tip"><b>Strategy · ${k}</b><p>${TIPS[k]}</p></div>`:'';
+function pickQ(dom,lv,sk){
+  let all=QS.filter(q=>q.d===dom&&(!sk||q.k===sk));if(!all.length)return pickQ(dom,lv);
+  if(twinOn()){const tw=all.filter(q=>q.tw);if(tw.length)all=tw;else if(sk)return pickQ(dom,lv)}
+  let pool=all.filter(q=>!G.used.has(q.id)&&lv.includes(q.l));
+  if(!pool.length&&(G.hard||dom&&all[0]&&all[0].s==='m')){const atL=all.filter(q=>lv.includes(q.l));if(atL.length){atL.forEach(q=>G.used.delete(q.id));pool=atL}}
+  if(!pool.length)pool=all.filter(q=>!G.used.has(q.id));
+  if(!pool.length){all.forEach(q=>G.used.delete(q.id));pool=all.filter(q=>lv.includes(q.l));if(!pool.length)pool=all}
+  const seen=store.get('seen',{});const min=Math.min(...pool.map(q=>seen[q.id]||0));pool=pool.filter(q=>(seen[q.id]||0)===min);
+  const t=pickR(pool);G.used.add(t.id);seen[t.id]=(seen[t.id]||0)+1;store.set('seen',seen);
+  return inst(t);
+}
+
+/* ---------- glyphs ---------- */
+let G=null,cur=null,picked=null,locked=false,xs=new Set(),timer,tLeft,tMax;
+const need=lv=>lv*12;
+const cov=m=>(m.t+1+(m.f%7))%8;
+const nm=m=>spName(m.sp,m.evo);
+const A=()=>G.party[G.act];
+function stats(m){
+  const b=F[m.f].b,k=(m.gild?1.1:1)*(m.evo?1.1:1);
+  m.max=Math.floor((Math.floor(2*b[0]*m.lv/100)+m.lv+10)*k*(m.boss?1.7:1));
+  m.atk=Math.floor((Math.floor(2*b[1]*m.lv/100)+5)*k);
+  m.def=Math.floor((Math.floor(2*b[2]*m.lv/100)+5)*k);
+}
+function mk(sp,lv,o={}){
+  const m={sp,t:Math.floor(sp/20),f:sp%20,lv,xp:0,gild:!!o.gild,boss:!!o.boss,evo:lv>=18};
+  stats(m);m.hp=m.max;
+  m.moves=[m.t*3,cov(m)*3,m.t*3+1];if(lv>=12)m.moves.push(m.t*3+2);
+  return m;
+}
+function dmg(a,d,mv,crit){
+  const base=Math.floor(((2*a.lv/5+2)*mv.p*a.atk/d.def)/50)+2;
+  return Math.max(1,Math.round(base*(mv.t===a.t?1.5:1)*(mv.t<0?1:eff(mv.t,d.t))*(crit?1.5:1)*(.85+Math.random()*.15)));
+}
+function dexAdd(sp,gild){const d=store.get('dex',{});d[sp]=Math.max(d[sp]||0,gild?2:1);store.set('dex',d);$('sDex').textContent=Object.keys(d).length}
+const tchip=t=>`<span class="tc" style="background:${T[t].c.m}">${T[t].n}</span>`;
+const hpCol=r=>r>.5?'#2fbf71':r>.2?'#ffb13b':'#e5484d';
+const hpBar=m=>`<div class="hp"><i style="width:${Math.max(0,m.hp)/m.max*100}%;background:${hpCol(m.hp/m.max)}"></i></div>`;
+const effTxt=e=>e>1?" It's super effective!":e<1?" It's not very effective…":'';
+
+/* ---------- rendering ---------- */
+function setSpr(el,key,html){if(el.dataset.k!==key){el.dataset.k=key;el.innerHTML=html;el.classList.remove('hit','faint','lunge','in')}}
+const BIOMES=[['Inkwell Meadow','#2a2252','#3b2f72'],['Margin Caves','#103a40','#1b5a5c'],['Footnote Peaks','#47263f','#6b3a52'],['Index Abyss','#0d1230','#1c2452']];
+const biome=w=>BIOMES[Math.min(3,Math.floor(Math.max(0,w-1)/10))];
+function hud(){if(G)$('sInk').textContent=G.ink}
+function addInk(n){G.ink+=n;G.inkTotal+=n;hud()}
+const focusBar=()=>`<div class="focus">Focus ${[1,2,3,4,5].map(i=>`<i class="${i<=G.streak?'on':''}"></i>`).join('')}${G.streak?' +'+G.streak*10+'% dmg':''}</div>`;
+function render(){
+  const a=A(),f=G.foe,dex=store.get('dex',{});
+  if(G.quiz){renderP();return}
+  $('eBox').innerHTML=`<div class="nm"><span>${f.boss?'<span class="boss">BOSS</span>':''}${f.elite?'<span class="elite">ELITE</span>':''}${nm(f)}${f.gild?' ✦':''}</span><span class="lv">Lv ${f.lv}</span></div><div class="tl">${tchip(f.t)}${dex[f.sp]?'<span class="own">· in Glyphdex</span>':''}</div>${hpBar(f)}`;
+  renderP();
+  setSpr($('eS'),'e'+G.wave+'-'+f.sp,sprite(f.sp,{flip:true,boss:f.boss,gild:f.gild,evo:f.evo}));
+  const b=biome(G.wave);$('wchip').textContent=`${b[0]} · Wave ${G.wave} · `+(f.boss?'Boss battle!':`Boss in ${5-G.wave%5}`);
+  $('sWave').textContent=G.wave;
+}
+function renderP(){
+  const a=A();
+  $('pBox').innerHTML=`<div class="nm"><span>${nm(a)}${a.gild?' ✦':''}</span><span class="lv">Lv ${a.lv}</span></div><div class="tl">${tchip(a.t)}<span class="pips">${G.party.map((m,i)=>`<i class="${m.hp<=0?'out':i===G.act?'on':''}"></i>`).join('')}</span></div>${hpBar(a)}<div class="hpn">${a.hp}/${a.max} HP</div><div class="xp"><i style="width:${a.xp/need(a.lv)*100}%"></i></div>${focusBar()}`;
+  setSpr($('pS'),`p${G.act}-${a.sp}-${a.evo}-${a.hp>0}`,sprite(a.sp,{gild:a.gild,evo:a.evo}));
+}
+function say(t){$('log').textContent=t}
+function anim(el,c){el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
+function pop(txt,el,col){
+  const r=el.getBoundingClientRect(),a=$('arena').getBoundingClientRect(),d=document.createElement('div');
+  d.className='pop';d.textContent=txt;d.style.color=col;d.style.left=(r.left-a.left+r.width/2-24)+'px';d.style.top=(r.top-a.top+r.height*.25)+'px';
+  $('arena').appendChild(d);setTimeout(()=>d.remove(),1000);
+}
+function busy(on){$('cmd').classList.toggle('busy',on)}
+
+/* ---------- pick overlay ---------- */
+let PK=null;
+function pick(title,sub,opts,o,cb){
+  PK={opts,cb};$('pkT').textContent=title;$('pkS').innerHTML=sub||'';
+  $('pkG').innerHTML=opts.map((x,i)=>`<button data-pi="${i}" ${x.dis?'disabled':''}>${x.html}</button>`).join('')+(o&&o.cancel?`<button class="cx" data-pi="-1">${o.cancel}</button>`:'');
+  $('pick').classList.add('on');$('pick').scrollTop=0;
+  setTimeout(()=>{const b=document.querySelector('#pkG button:not(:disabled)');if(b)b.focus({preventScroll:true})},40);
+}
+const partyCard=m=>`<div class="pc">${sprite(m.sp,{gild:m.gild,evo:m.evo})}<div><strong>${nm(m)}${m.gild?' ✦':''}</strong><span>Lv ${m.lv} · ${T[m.t].n} · ${m.hp<=0?'Fainted':m.hp+'/'+m.max+' HP'}</span>${hpBar(m)}</div></div>`;
+function partyPick(title,ok,cb,cancel,onCancel){pick(title,'',G.party.map((m,i)=>({html:partyCard(m),val:i,dis:!ok(m,i)})),{cancel:cancel?'Back':null},v=>{if(v!=null)cb(v);else if(onCancel)onCancel()})}
+const moveCard=id=>{const m=MV[id];return `<strong>${m.n}</strong><span>${T[m.t].n} · ${T[m.t].d} · Power ${m.p} · ${CDN[m.tier]}</span>`};
+function chartHTML(){
+  return `<div class="cycle">${T.map((t,i)=>tchip(i)+'<i>→</i>').join('')}${tchip(0)}</div><p>Each type deals <b>2×</b> damage to the type right after it and <b>0.5×</b> to the type right before it. Everything else is 1×.</p><div class="tmap">${T.map((t,i)=>`<div>${tchip(i)} ${t.d}</div>`).join('')}</div>`;
+}
+
+/* ---------- start ---------- */
+function renderStart(){
+  const dex=store.get('dex',{}),ids=Object.keys(dex).map(Number).sort((a,b)=>a-b);
+  const types=[0,1,2,3,4,5,6,7].sort(()=>Math.random()-.5).slice(0,3);
+  const st=types.map(t=>t*20+rnd(0,19));
+  $('heroSpr').innerHTML=st.map(sp=>sprite(sp)).join('');
+  $('starters').innerHTML=st.map(sp=>`<button data-st="${sp}">${sprite(sp)}<strong>${spName(sp)}</strong><span>${T[Math.floor(sp/20)].n} type · ${T[Math.floor(sp/20)].d}</span></button>`).join('');
+  $('dexH').textContent=`Your Glyphdex · ${ids.length}/160 caught`;
+  $('dexP').textContent=ids.length?'Tap any glyph you have caught to start a run with it.':'Glyphs you catch are saved here and can be your starter on later runs.';
+  $('dex').innerHTML=ids.map(sp=>`<button data-st="${sp}" data-g="${dex[sp]>1?1:0}" title="${spName(sp)}">${sprite(sp,{gild:dex[sp]>1,small:1})}${spName(sp)}</button>`).join('');
+  $('chartStart').innerHTML=chartHTML();
+  const nRW=QS.filter(q=>q.s==='rw').length,nM=QS.length-nRW;
+  const M=mast();
+  $('covH').textContent=`Your skill mastery · ${nRW} Reading & Writing questions, ${nM} Math question types`;
+  $('cov').innerHTML=T.map(t=>`<div><h4>${tchip(T.indexOf(t))} ${t.d}</h4><ul>${Object.entries(SKILLS[t.d]||{}).map(([k,n])=>{const v=M[k],pc=v&&v.t?Math.round(v.r/v.t*100):null;return `<li><span>${k} <small>(${n})</small></span><span class="mst"><i style="width:${pc||0}%"></i></span><b>${pc==null?'–':pc+'%'}</b></li>`}).join('')}</ul></div>`).join('');
+  $('sDex').textContent=ids.length;$('sBest').textContent=store.get('bestWave',0);
+  $('hardMode').checked=!!store.get('hard',false);$('focusMode').checked=!!store.get('focus',false);$('twinMode').checked=!!store.get('twin',false);
+  const R=store.get(RUNKEY,null)||lastRun;
+  $('cont').innerHTML=R&&R.party&&R.party.length?`<button class="contb" id="contRun">${sprite(R.party[R.act||0].sp,{gild:R.party[R.act||0].gild,evo:R.party[R.act||0].evo})}<div><strong>Continue your run · Wave ${R.wave}</strong><span>${R.party.length} glyph${R.party.length>1?'s':''} · ${R.ink} Ink · ${R.correct}/${R.total} correct${R.hard?' · Hard Mode':''}. Picking a new starter below replaces this run.</span></div></button>`:'';
+}
+function resumeRun(R){
+  if(!R||!R.party||!R.party.length)return false;
+  G=Object.assign(R,{used:new Set(R.used||[]),after:null,pend:null,quiz:null,learnQ:[]});lastRun=R;
+  hud();['start','end','pick'].forEach(k=>$(k).classList.remove('on'));$('back').hidden=false;disarm();window.scrollTo(0,0);
+  const b=biome(G.wave);$('arena').style.background=`linear-gradient(${b[1]} 62%,${b[2]} 62%)`;$('jar').className='';$('jar').innerHTML='';
+  if(A().hp<=0){const i=G.party.findIndex(m=>m.hp>0);if(i<0){G.party.forEach(m=>m.hp=Math.max(1,m.hp))}else G.act=i}
+  render();say(`Run restored on wave ${G.wave}. ${nm(G.foe)} is still here. Your turn!`);showCmd();return true;
+}
+function newGame(sp,gild){
+  const s=mk(sp,5,{gild});
+  G={wave:0,ink:0,inkTotal:0,streak:0,elite:false,goldNext:false,quiz:null,target:null,fixedN:0,party:[s],act:0,foe:null,bag:{potion:3,revive:1,jar:5,eraser:2,hint:2},used:new Set(),dom:{},sk:{},missed:[],correct:0,total:0,caught:0,learnQ:[],phase:'cmd',after:null,hard:!!store.get('hard',false),focus:!!store.get('focus',false),tb:null};
+  dexAdd(sp,gild);hud();
+  ['start','end','pick'].forEach(k=>$(k).classList.remove('on'));
+  $('back').hidden=false;disarm();window.scrollTo(0,0);
+  nextWave();
+}
+
+/* ---------- waves ---------- */
+function nextWave(){
+  if(!G)return;
+  G.wave++;G.quiz=null;
+  const boss=G.wave%5===0,elite=!boss&&G.elite,sp=rnd(0,159),lv=Math.max(2,1+Math.floor(G.wave*.75)+rnd(0,1))+(boss?2:0)+(elite?3:0);G.elite=false;
+  const gild=!boss&&(G.goldNext||Math.random()<(elite?1/6:1/24));G.goldNext=false;
+  G.foe=mk(sp,lv,{boss,gild});G.foe.elite=elite;if(elite){G.foe.max=Math.round(G.foe.max*1.3);G.foe.hp=G.foe.max}
+  G.party.forEach(m=>m.cd={});
+  G.target=pickTarget();G.psSkill=weakSkill(G.target);
+  const b=biome(G.wave);$('arena').style.background=`linear-gradient(${b[1]} 62%,${b[2]} 62%)`;
+  $('jar').className='';$('jar').innerHTML='';
+  render();
+  say((G.wave>1&&G.wave%10===1?`You entered ${b[0]}! `:'')+(boss?`Boss ${nm(G.foe)} blocks the way! Its questions are all hard.`:elite?`An elite ${nm(G.foe)}${gild?' (rare gold!)':''} appeared! Beat it for double Ink.`:`A wild ${nm(G.foe)}${gild?' (rare gold!)':''} appeared!`));
+  showCmd();
+}
+const CDN=['No recharge','1-turn recharge','2-turn recharge'];
+const tickCd=m=>{if(m.cd)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]--};
+const ready=(m,id)=>!(m.cd&&m.cd[id]>0);
+const DM={1:1,2:1.2,3:1.5},LVN=['','Easy','Medium','Hard'];
+const twinOn=()=>!!store.get('twin',false);
+const mixBtn=()=>`<button class="mix" data-a="mix" title="Switch question mix">Question mix: <b>${twinOn()?'Practice 7 Twins':G.focus?'Weak spots':'Random'}</b> ⇄</button>`;
+function showCmd(){
+  if(!G)return;
+  G.phase='cmd';clearInterval(timer);busy(false);saveRun();
+  const f=G.foe;let dom,sk=null,tag='';
+  if(G.focus&&Math.random()<.75){sk=weakSkillAll();dom=SKDOM[sk];tag=' · weak spot'}else dom=pickR(T.map(t=>t.d));
+  const r=Math.random(),lv=f.boss?[3]:[r<.3?1:r<.7?2:3];
+  G.pend={k:'turn'};G.tb=null;
+  ask(dom,lv,`Your turn · ${dom}${tag}`,sk);
+}
+function showActions(){
+  if(!G||!G.tb)return;
+  G.phase='cmd';clearInterval(timer);$('qc').hidden=true;$('cmd').hidden=false;busy(false);
+  const a=A(),f=G.foe,tb=G.tb;
+  $('ptarget').innerHTML=`<span>✓ ${LVN[tb.l]} question: <b>×${DM[tb.l]} damage</b>${tb.fast?' · <b>fast answer = critical hit</b>':''}</span><span>Topic match: <b>${tb.dom}</b> moves +50%</span>${mixBtn()}`;
+  $('moves').innerHTML=a.moves.map((id,i)=>{const m=MV[id],e=eff(m.t,f.t),cd=(a.cd&&a.cd[id])||0,tg=T[m.t].d===tb.dom;return `<button class="mv${cd?' cool':''}${tg&&!cd?' tg':''}" data-mv="${i}" style="--tc:${T[m.t].c.m}" ${cd?'disabled':''}><span class="k">${i+1}</span><b>${m.n}${cd?` <span class="rc">Recharging · ready in ${cd} turn${cd>1?'s':''}</span>`:''}</b><small>${T[m.t].n} · ${T[m.t].d}</small><small>Power ${m.p} · ${CDN[m.tier]}${m.t===a.t?' · +50% same type':''}</small>${e!==1?`<em class="${e>1?'se':'nve'}">${e>1?'2× super effective':'0.5× not very effective'}</em>`:''}${tg?'<em class="tgl">★ Topic match: +50% damage</em>':''}</button>`}).join('');
+  const others=G.party.some((m,i)=>i!==G.act&&m.hp>0);
+  $('acts').innerHTML=`<button class="catch" data-a="catch" ${G.bag.jar?'':'disabled'}>Throw Ink Jar (${G.bag.jar})</button><button data-a="switch" ${others?'':'disabled'}>Switch</button><button data-a="bag">Bag</button><button data-a="chart">Type chart</button>`;
+}
+
+/* ---------- questions in battle ---------- */
+function ask(dom,lv,label,sk,given){
+  if(G.hard&&!given)lv=[3];
+  cur=given||pickQ(dom,lv,sk===undefined?leanSkill(dom):sk);picked=null;locked=false;xs=new Set();G.hinted=false;
+  G.phase='q';$('cmd').hidden=true;$('qc').hidden=false;
+  $('dom').textContent=label;$('skl').textContent='Skill: '+cur.k;
+  $('pips').innerHTML=[1,2,3].map(i=>`<i class="${i<=cur.l?'on':''}"></i>`).join('')+` ${['','Easy','Medium','Hard'][cur.l]}`;
+  $('pas').style.display=cur.p?'':'none';$('pas').innerHTML=cur.p||'';
+  $('qq').innerHTML=cur.q;$('exBox').innerHTML='';
+  if(cur.c){
+    $('ans').innerHTML=`<div class="choices">${cur.c.map((c,i)=>`<div class="ch" data-i="${i}"><button class="pick" data-i="${i}"><b>${'ABCD'[i]}</b><span>${c}</span></button><button class="xo" data-x="${i}" aria-label="Cross out choice ${'ABCD'[i]}">abc</button></div>`).join('')}</div>`;
+  }else{
+    $('ans').innerHTML=`<div class="grid"><input id="gin" inputmode="decimal" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><p>Student-produced response: type a number. Fractions like 7/2 and decimals like 3.5 both work.</p></div>`;
+    $('gin').addEventListener('input',e=>{picked=e.target.value.trim()||null;$('go').disabled=!picked});
+    setTimeout(()=>$('gin').focus({preventScroll:true}),50);
+  }
+  $('go').textContent='Lock in';$('go').disabled=true;
+  tMax=tLeft=cur.s==='rw'?80:105;
+  clearInterval(timer);timer=setInterval(tick,250);tick(true);
+  qitems();
+  $('qc').scrollIntoView({block:'nearest'});
+}
+function tick(init){
+  if(!init)tLeft-=.25;
+  if(tLeft<=0){tLeft=0;clearInterval(timer);resolve(true)}
+  const s=Math.ceil(tLeft);$('tT').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  $('tB').style.width=(tLeft/tMax*100)+'%';$('timer').classList.toggle('low',tLeft<15);
+}
+function qitems(){if(!cur||locked||!G){$('qitems').innerHTML='';return}$('qitems').innerHTML=(G.pend&&G.pend.k==='turn'?mixBtn()+' ':'')+(cur.c&&G.bag.eraser?`<button data-a="eraser">Eraser ×${G.bag.eraser}: cross out 2 wrong</button> `:'')+(!G.hinted&&G.bag.hint?`<button data-a="hint">Hint ×${G.bag.hint}: ${cur.s==='m'?'formula sheet':'focus + cross out 1'}</button>`:'')}
+function choose(i){if(locked||xs.has(i))return;picked=i;document.querySelectorAll('.ch').forEach(e=>e.classList.toggle('sel',+e.dataset.i===i));$('go').disabled=false}
+function num(s){s=String(s).replace(/\s|,/g,'').replace(/−/g,'-');if(/^-?\d*\.?\d+\/-?\d*\.?\d+$/.test(s)){const[a,b]=s.split('/');return +a/+b}return s===''?NaN:Number(s)}
+async function useMove(i){
+  const a=A(),id=a.moves[i],mv=MV[id];if(!G.tb||G.phase!=='cmd'||!ready(a,id))return;
+  if(mv.tier){a.cd=a.cd||{};a.cd[id]=mv.tier+1}
+  const g=G,f=G.foe,tb=G.tb,tgt=T[mv.t].d===tb.dom;G.tb=null;G.phase='anim';busy(true);
+  const e=eff(mv.t,f.t),d=Math.round(dmg(a,f,mv,tb.fast)*(1+.1*G.streak)*DM[tb.l]*(tgt?1.5:1));
+  say(`${nm(a)} used ${mv.n}!`);anim($('pS'),'lunge');await wait(250);if(G!==g)return;
+  f.hp=Math.max(0,f.hp-d);anim($('eS'),'hit');pop('-'+d,$('eWrap'),tb.fast?'#ff7ac8':'#ffcf4a');render();
+  say(`${nm(a)} used ${mv.n}!${effTxt(e)}${tb.fast?' Critical hit!':''}${tb.l===3?' Hard-question power!':''}${tgt?' Topic match!':''}${G.streak===5?' Focus is maxed: you\'re in the zone!':''}`);
+  await wait(1000);if(G!==g)return;
+  if(f.hp<=0)return win();
+  return foeTurn();
+}
+async function throwAct(){
+  if(!G.tb||G.phase!=='cmd'||!G.bag.jar)return;
+  const g=G,fast=G.tb.fast;G.bag.jar--;G.tb=null;G.phase='anim';busy(true);
+  const got=await throwJar(fast);if(G!==g)return;
+  return got?caught():foeTurn();
+}
+function post(fn,label){
+  const g=G;
+  if($('qc').hidden){setTimeout(()=>{if(G===g)fn()},350);return}
+  G.phase='post';G.after=fn;$('go').disabled=false;$('go').textContent=label;
+}
+async function resolve(timeout){
+  if(locked||!G)return;locked=true;clearInterval(timer);const g=G;
+  let ok=false;if(!timeout)ok=cur.c?picked===cur.a:Math.abs(num(picked)-cur.n)<0.001;
+  const fast=ok&&tLeft>tMax/2;
+  G.total++;const dm=G.dom[cur.d]||(G.dom[cur.d]={r:0,t:0});dm.t++;const sk=G.sk[cur.k]||(G.sk[cur.k]={r:0,t:0});sk.t++;if(ok){dm.r++;sk.r++;G.correct++}
+  const M=mast();M[cur.k]=M[cur.k]||{r:0,t:0};M[cur.k].t++;if(ok)M[cur.k].r++;store.set('skill',M);
+  const p0=G.pend;
+  let ink=ok?(p0.k==='turn'?[0,5,7,10][cur.l]:5)+(fast?3:0):0;if(ink)addInk(ink);
+  const prevStreak=G.streak;G.streak=ok?Math.min(5,G.streak+1):0;renderP();
+  if(cur.c)document.querySelectorAll('.ch').forEach(e=>{const i=+e.dataset.i;if(i===cur.a)e.classList.add('right');else if(i===picked)e.classList.add('wrong')});
+  else $('gin').disabled=true;
+  G.phase='anim';$('go').disabled=true;qitems();
+  const right=cur.c?'ABCD'[cur.a]:(cur.show||String(cur.n));
+  if(!ok&&!cur.rematch)G.missed.push({q:cur,your:timeout?'(no answer)':cur.c?'ABCD'[picked]:picked,fixed:false});
+  $('exBox').innerHTML=`<div class="ex ${ok?'ok':'no'}"><h3>${ok?'Correct'+(fast?' · fast answer, critical hit':''):(timeout?"Time's up":'Not quite')+' · the answer is '+right}</h3><p>${cur.ex}</p></div>${ok?(TIPS[cur.k]?`<details class="tipd"><summary>Strategy for ${cur.k}</summary><p>${TIPS[cur.k]}</p></details>`:''):tipHTML(cur.k)}`;
+  if(ink)$('exBox').querySelector('h3').insertAdjacentHTML('beforeend',`<span class="inkg">+${ink} Ink</span>`);
+  if(!ok&&prevStreak>=2)say(`Focus streak of ${prevStreak} lost!`);
+  const a=A(),f=G.foe,p=G.pend;
+  if(p.k==='quiz'){if(ok)G.quiz.right++;const msg=p.on?p.on(ok,fast):'';hud();if(msg)say(msg);return post(quizNext,G.quiz.i<G.quiz.items.length?'Next question':'Finish')}
+  if(ok){G.tb={l:cur.l,dom:cur.d,fast};say(`Correct! ${nm(a)} is ready to act: choose a move.`);return post(showActions,'Choose your move')}
+  say(`${timeout?"Time's up":'Wrong answer'}: ${nm(a)} loses its turn.${prevStreak>=2?` Focus streak of ${prevStreak} lost.`:''}`);
+  return post(foeTurn,'Enemy turn');
+}
+async function foeTurn(){
+  G.party.forEach(tickCd);tickCd(G.foe);
+  const fm=G.foe.moves.filter(id=>ready(G.foe,id)),fid=pickR(fm.length?fm:G.foe.moves);if(MV[fid].tier){G.foe.cd=G.foe.cd||{};G.foe.cd[fid]=MV[fid].tier+1}
+  const g=G,f=G.foe,a=A(),mv=MV[fid],e=eff(mv.t,a.t),d=Math.max(1,Math.round(dmg(f,a,mv,false)*.6));
+  G.phase='anim';busy(true);await wait(150);if(G!==g)return;
+  say(`${f.boss?'Boss':'Wild'} ${nm(f)} used ${mv.n}!${effTxt(e)}`);anim($('eWrap'),'lungeE');await wait(250);if(G!==g)return;
+  a.hp=Math.max(0,a.hp-d);anim($('pS'),'hit');pop('-'+d,$('pS'),'#e5484d');render();
+  await wait(900);if(G!==g)return;
+  if(a.hp<=0){
+    say(`${nm(a)} fainted!`);anim($('pS'),'faint');await wait(800);if(G!==g)return;
+    if(G.party.some(m=>m.hp>0))return post(forceSwitch,'Choose your next glyph');
+    return post(gameOver,'See results');
+  }
+  post(showCmd,'Next turn');
+}
+function forceSwitch(){partyPick('Choose your next glyph',m=>m.hp>0,i=>{G.act=i;render();say(`Go, ${nm(A())}!`);showCmd()},false)}
+async function throwJar(fast){
+  const g=G,f=G.foe,j=$('jar');
+  say('You threw an Ink Jar!');j.innerHTML=JAR;j.className='';void j.offsetWidth;j.className='throw';
+  await wait(620);if(G!==g)return false;
+  $('eS').classList.add('in');await wait(350);if(G!==g)return false;
+  const p=Math.min(.95,(.25+.7*(1-f.hp/f.max))*(f.boss?.45:1)*(fast?1.15:1)*(1+.05*G.streak)),got=Math.random()<p,sh=got?3:rnd(0,2);
+  for(let i=0;i<sh;i++){j.className='';void j.offsetWidth;j.className='wob';say('The jar is wobbling'+'.'.repeat(i+1));await wait(700);if(G!==g)return false}
+  if(got){j.className='done';say(`Gotcha! ${nm(f)} was caught!`);await wait(700);return true}
+  j.className='';j.innerHTML='';$('eS').classList.remove('in');anim($('eS'),'hit');
+  say(`Oh no! ${nm(f)} broke free! (${Math.round(p*100)}% chance. Weaken it first for better odds.)`);await wait(1100);
+  return false;
+}
+function caught(){
+  const f=G.foe;dexAdd(f.sp,f.gild);G.caught++;
+  const m=Object.assign({},f,{boss:false,moves:f.moves.slice(),xp:0,cd:{}}),r=f.hp/f.max;stats(m);m.hp=Math.max(1,Math.round(m.max*r));
+  const msgs=[];gainXp(A(),Math.round((12+f.lv*6)*.5),msgs);render();
+  if(msgs.length)say(`Gotcha! ${nm(f)} was caught! `+msgs.join(' '));
+  post(()=>addToParty(m,()=>processLearn(reward)),'Continue');
+}
+function addToParty(m,cb){
+  if(G.party.length<6){G.party.push(m);return cb()}
+  pick('Your party is full',`<p>Release a glyph to make room for ${nm(m)}, or let ${nm(m)} go. It stays in your Glyphdex either way.</p>`,G.party.map((x,i)=>({html:partyCard(x),val:i})),{cancel:`Release ${nm(m)}`},v=>{if(v!=null)G.party[v]=m;render();cb()});
+}
+
+/* ---------- winning, XP, rewards ---------- */
+function gainXp(m,amt,msgs){m.xp+=amt;while(m.xp>=need(m.lv)){m.xp-=need(m.lv);levelUp(m,msgs)}}
+function levelUp(m,msgs){
+  const old=m.max;m.lv++;
+  if(m.lv>=18&&!m.evo){m.evo=true;msgs.push(`${spName(m.sp)} evolved into ${nm(m)}!`)}
+  stats(m);if(m.hp>0)m.hp=Math.min(m.max,m.hp+(m.max-old));
+  msgs.push(`${nm(m)} grew to Lv ${m.lv}!`);
+  const L={12:m.t*3+2,20:cov(m)*3+1,28:cov(m)*3+2}[m.lv];
+  if(L!=null&&!m.moves.includes(L)){if(m.moves.length<4){m.moves.push(L);msgs.push(`${nm(m)} learned ${MV[L].n}!`)}else G.learnQ.push({m,id:L})}
+}
+function processLearn(cb){
+  if(!G.learnQ.length)return cb();
+  const {m,id}=G.learnQ.shift();learnPrompt(m,id,()=>processLearn(cb));
+}
+function learnPrompt(m,id,cb){
+  pick(`${nm(m)} wants to learn ${MV[id].n}`,`<p>${moveCard(id).replace(/<\/?strong>|<\/?span>/g,' ')}. A glyph can know 4 moves. Pick one to forget, or skip.</p>`,m.moves.map((x,i)=>({html:moveCard(x),val:i})),{cancel:`Don't learn ${MV[id].n}`},v=>{if(v!=null){m.moves[v]=id;say(`${nm(m)} learned ${MV[id].n}!`)}cb()});
+}
+async function win(){
+  const g=G,f=G.foe;say(`${f.boss?'Boss':'Wild'} ${nm(f)} fainted!`);anim($('eS'),'faint');await wait(800);if(G!==g)return;
+  const gain=Math.round((16+f.lv*8)*(f.boss?2.5:1)*(f.elite?1.5:1)),msgs=[],ink=(10+(f.boss?40:0))*(f.elite?2:1);addInk(ink);if(f.elite)G.bag.jar+=2;
+  G.party.forEach((m,i)=>{if(m.hp>0)gainXp(m,i===G.act?gain:Math.round(gain*.5),msgs)});
+  if(f.boss)G.party.forEach(m=>m.hp=m.max);else G.party.forEach(m=>{if(m.hp>0)m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.2))});
+  render();
+  say(`+${ink} Ink${f.elite?' and 2 Ink Jars':''}! ${nm(A())} gained ${gain} XP.${msgs.length?' '+msgs.join(' '):''}${f.boss?' Boss defeated! Your whole party was healed.':' Your party rested and recovered some HP.'}`);
+  post(()=>processLearn(reward),'Collect reward');
+}
+const REW=[
+ {k:'potion',n:'Potions ×2',d:'Each heals a glyph by half its max HP.',w:3},
+ {k:'jar',n:'Ink Jars ×3',d:'Catch more glyphs.',w:3},
+ {k:'revive',n:'Revive',d:'Brings back a fainted glyph at half HP.',w:2},
+ {k:'quill',n:'Rare Quill',d:'Raise one glyph by 1 level right now.',w:2},
+ {k:'scroll',n:'Move Scroll',d:'',w:2},
+ {k:'eraser',n:'Erasers ×2',d:'Cross out two wrong answers on a multiple-choice question.',w:2},
+ {k:'rest',n:'Field Rest',d:'Fully heal every glyph, including fainted ones.',w:1}
+];
+function reward(){
+  const pool=REW.map(r=>Object.assign({},r)),opts=[];
+  while(opts.length<3){const tot=pool.reduce((s,r)=>s+r.w,0);let x=Math.random()*tot,i=0;while((x-=pool[i].w)>0)i++;opts.push(pool.splice(i,1)[0])}
+  opts.forEach(o=>{if(o.k==='scroll'){o.mv=rnd(0,7)*3+(Math.random()<.6?1:2);o.d=`Teach ${MV[o.mv].n} (${T[MV[o.mv].t].n}, power ${MV[o.mv].p}) to a glyph.`}});
+  pick(`Wave ${G.wave} cleared! Choose a reward`,`<p>Bag: ${bagLine()} · ${G.ink} Ink</p>`,opts.map(o=>({html:`<strong>${o.n}</strong><span>${o.d}</span>`,val:o})),{cancel:'Skip'},o=>{
+    const b=G.bag,go=()=>route();
+    if(!o)return go();
+    if(o.k==='potion'){b.potion+=2;return go()}
+    if(o.k==='jar'){b.jar+=3;return go()}
+    if(o.k==='revive'){b.revive++;return go()}
+    if(o.k==='eraser'){b.eraser+=2;return go()}
+    if(o.k==='rest'){G.party.forEach(m=>m.hp=m.max);return go()}
+    if(o.k==='quill')return partyPick('Use the Rare Quill on…',()=>true,i=>{const m=G.party[i],msgs=[];m.xp=0;levelUp(m,msgs);say(msgs.join(' '));processLearn(go)},false);
+    if(o.k==='scroll')return partyPick(`Teach ${MV[o.mv].n} to…`,m=>!m.moves.includes(o.mv),i=>{const m=G.party[i];if(m.moves.length<4){m.moves.push(o.mv);say(`${nm(m)} learned ${MV[o.mv].n}!`);go()}else learnPrompt(m,o.mv,go)},false);
+  });
+}
+
+
+/* ---------- paths, shop, study ---------- */
+const bagLine=()=>{const b=G.bag;return `${b.potion} potions · ${b.revive} revives · ${b.jar} jars · ${b.eraser} erasers · ${b.hint} hints`};
+const BOOK=`<svg viewBox="0 0 100 80" aria-hidden="true"><ellipse cx="50" cy="74" rx="40" ry="5" fill="#0d0b1a" opacity=".35"/><path d="M8 18Q30 10 50 20Q70 10 92 18V66Q70 58 50 68Q30 58 8 66Z" fill="#fbfaf7" stroke="#0d0b1a" stroke-width="3.5"/><path d="M50 20V68" stroke="#0d0b1a" stroke-width="3"/><path d="M16 28Q30 24 42 30M16 38Q30 34 42 40M16 48Q30 44 42 50M58 30Q70 24 84 28M58 40Q70 34 84 38M58 50Q70 44 84 48" stroke="#7ad7ff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M70 6l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z" fill="#ffcf4a" stroke="#0d0b1a" stroke-width="2"/></svg>`;
+const info=(t,h)=>pick(t,h,[],{cancel:'Continue to battle'},()=>processLearn(nextWave));
+const NODES={
+ elite:['Elite battle','A tougher glyph: +3 levels, 30% more HP and a better chance of gold. Double Ink, 1.5× XP and 2 Ink Jars if you win.'],
+ shop:['Ink Shop','Spend Ink on potions, jars, hints, Rare Quills and moves, then battle.'],
+ rest:['Rest Spring','Fully heal your party and revive fainted glyphs at half HP, then battle.'],
+ study:['Study Hall','A strategy lesson on one of your weakest skills, then 3 questions on it. 15 Ink and party XP for each right answer.'],
+ rematch:['Rematch','Retry up to 3 questions you missed this run, with the choices shuffled. 20 Ink for each one you fix.'],
+ mystery:['Mystery','Something unexpected waits down this path…']
+};
+function route(){
+  if(!G)return;
+  const nb=G.wave+1,boss=nb%5===0,open=G.missed.filter(m=>!m.fixed).length;
+  let pool=shuf(['shop','rest','study','mystery'].concat(boss?[]:['elite'])).slice(0,2);
+  if(open&&Math.random()<.6)pool[1]='rematch';
+  pick('Choose your path',`<p>Next: wave ${nb}${boss?' · <b>Boss ahead!</b> Every path leads to the boss.':''} · ${G.ink} Ink · Bag: ${bagLine()}</p>`,
+    [{html:`<strong>${boss?'Boss battle':'Battle'}</strong><span>Head straight to wave ${nb}.</span>`,val:'battle'},...pool.map(k=>({html:`<strong>${NODES[k][0]}</strong><span>${NODES[k][1]}</span>`,val:k}))],null,v=>{
+    if(v==='battle')return nextWave();
+    if(v==='elite'){G.elite=true;return nextWave()}
+    if(v==='rest'){G.party.forEach(m=>m.hp=m.hp>0?m.max:Math.ceil(m.max/2));renderP();return info('Rest Spring','<p>Your glyphs drank from the spring. Everyone is fully healed, and fainted glyphs are back at half HP.</p>')}
+    if(v==='shop')return shop();
+    if(v==='study')return study();
+    if(v==='rematch')return rematch();
+    if(v==='mystery')return mystery();
+  });
+}
+function shop(){
+  if(!G)return;
+  const sc=G.shopMv!=null?G.shopMv:(G.shopMv=rnd(0,7)*3+(Math.random()<.6?1:2));
+  const allKnow=G.party.every(m=>m.moves.includes(sc));
+  const items=[['potion','Potion',20,'Heal a glyph by half its max HP.'],['jar','Ink Jar',15,'Catch more glyphs.'],['hint','Hint',15,'Math: shows the formulas the question needs. Reading & Writing: spells out the question\'s goal or grammar rule and crosses out 1 wrong answer.'],['eraser','Eraser',25,'Cross out two wrong answers on a multiple-choice question.'],['revive','Revive',45,'Bring back a fainted glyph at half HP.'],['quill','Rare Quill',80,'Raise one glyph by 1 level right now.'],['scroll','Move Scroll: '+MV[sc].n,70,`${T[MV[sc].t].n} type (${T[MV[sc].t].d}), power ${MV[sc].p}.`]];
+  pick('Ink Shop',`<p>You have <b>${G.ink} Ink</b>. Bag: ${bagLine()}</p>`,items.map(([k,n,c,d])=>({html:`<strong>${n} · ${c} Ink</strong><span>${d}</span>`,val:[k,c,n],dis:G.ink<c||(k==='scroll'&&allKnow)})),{cancel:'Leave the shop and battle'},v=>{
+    if(!v){G.shopMv=null;return nextWave()}
+    const [k,c,n]=v;G.ink-=c;hud();
+    const refund=()=>{G.ink+=c;hud();shop()};
+    if(k==='quill')return partyPick('Use the Rare Quill on…',()=>true,i=>{const m=G.party[i],msgs=[];m.xp=0;levelUp(m,msgs);renderP();say(msgs.join(' '));processLearn(shop)},true,refund);
+    if(k==='scroll')return partyPick(`Teach ${MV[sc].n} to…`,m=>!m.moves.includes(sc),i=>{const m=G.party[i];G.shopMv=null;if(m.moves.length<4){m.moves.push(sc);say(`${nm(m)} learned ${MV[sc].n}!`);shop()}else learnPrompt(m,sc,shop)},true,refund);
+    G.bag[k]++;say(`Bought: ${n}.`);shop();
+  });
+}
+const reshuffle=q=>{const o=Object.assign({},q,{rematch:true});if(q.c){const idx=shuf([0,1,2,3]);o.c=idx.map(i=>q.c[i]);o.a=idx.indexOf(q.a)}return o};
+function quiz(title,items,done){
+  G.quiz={title,items,i:0,right:0,done};
+  $('jar').className='';$('jar').innerHTML='';
+  const e=$('eS');e.dataset.k='quiz';e.classList.remove('hit','faint','lunge','in');e.innerHTML=BOOK;
+  $('wchip').textContent=title;
+  quizNext();
+}
+function quizNext(){
+  const Q=G&&G.quiz;if(!Q)return;
+  if(Q.i>=Q.items.length){const fin=Q.done;return fin?fin(Q):nextWave()}
+  const it=Q.items[Q.i++];
+  $('eBox').innerHTML=`<div class="nm"><span>${Q.title}</span><span class="lv">${Q.i}/${Q.items.length}</span></div><div class="tl"><span class="own">${Q.right} right so far</span></div>`;
+  G.pend={k:'quiz',on:it.on};
+  const q=it.get();ask(q.d,null,it.label,null,q);
+}
+function study(){
+  const sk=weakSkillAll(),dom=SKDOM[sk],v=mast()[sk];
+  pick(`Study Hall: ${sk}`,`<p>${dom} · ${v&&v.t?`You've answered ${v.r} of ${v.t} right on this skill so far.`:'You haven\'t practiced this skill much yet.'}</p>${tipHTML(sk)}<p>Answer 3 questions on this skill, getting harder each time. Each right answer earns 15 Ink and XP for your whole party.</p>`,[{html:'<strong>Start studying</strong><span>3 questions: easy, medium, hard</span>',val:1}],null,()=>{
+    const it=lv=>({label:`Study Hall · ${sk}`,get:()=>pickQ(dom,lv,sk),on:ok=>{if(!ok)return 'Read the explanation and the strategy tip, then try the next one.';addInk(15);const msgs=[],g=8+G.wave*3;G.party.forEach(m=>{if(m.hp>0)gainXp(m,g,msgs)});renderP();return `+15 Ink and ${g} XP for your party! ${msgs.join(' ')}`}});
+    quiz('Study Hall',[it([1,2]),it([2]),it([3])],Q=>info('Study session complete',`<p>You got <b>${Q.right} of 3</b> right on <b>${sk}</b>.${Q.right===3?' Perfect session!':''}</p>${tipHTML(sk)}`));
+  });
+}
+function rematch(){
+  const list=shuf(G.missed.filter(m=>!m.fixed)).slice(0,3);
+  if(!list.length)return nextWave();
+  quiz('Rematch',list.map(m=>({label:`Rematch · ${m.q.k}`,get:()=>reshuffle(m.q),on:ok=>{if(!ok)return 'Not yet. Study the explanation; it can come back in a later Rematch.';m.fixed=true;G.fixedN++;addInk(20);return '+20 Ink! You fixed a question you missed earlier.'}})),
+    Q=>info('Rematch complete',`<p>You fixed <b>${Q.right} of ${Q.items.length}</b> questions you had missed.</p>`));
+}
+function mystery(){
+  const ev=pickR(['treasure','omen','scholar','scholar','tutor']);
+  if(ev==='treasure'){const n=rnd(25,50);addInk(n);return info('Mystery: Buried treasure',`<p>Your glyphs dug up a stash of <b>${n} Ink</b>!</p>`)}
+  if(ev==='omen'){G.goldNext=true;return info('Mystery: Golden omen','<p>The ink in your jars shimmers gold. The next wild glyph you meet will be a <b>rare gold</b> version!</p>')}
+  if(ev==='tutor'){G.bag.hint+=2;G.bag.eraser++;return info('Mystery: A wandering tutor','<p>A tutor hands you <b>2 Hints</b> and <b>1 Eraser</b>. "Use them on the questions that scare you."</p>')}
+  const dom=pickR(T).d;
+  pick('Mystery: The Scholar\'s challenge',`<p>A scholar offers a deal: answer one <b>hard ${dom}</b> question. Get it right and your lead glyph, ${nm(A())}, gains a level.</p>`,[{html:'<strong>Accept the challenge</strong><span>One hard question</span>',val:1}],{cancel:'Decline and battle'},v=>{
+    if(!v)return nextWave();
+    quiz('The Scholar',[{label:`Scholar's challenge · ${dom}`,get:()=>pickQ(dom,[3]),on:ok=>{if(!ok)return 'The scholar shakes their head. "Study the explanation and come back stronger."';const m=A(),msgs=[];m.xp=0;levelUp(m,msgs);renderP();return 'Correct! '+msgs.join(' ')}}],()=>processLearn(nextWave));
+  });
+}
+
+/* ---------- bag & switching ---------- */
+function bag(){
+  const b=G.bag;
+  pick('Bag','<p>Using a potion or revive takes your turn.</p>',[
+    {html:`<strong>Potion ×${b.potion}</strong><span>Heal one glyph by half its max HP.</span>`,val:'potion',dis:!b.potion||!G.party.some(m=>m.hp>0&&m.hp<m.max)},
+    {html:`<strong>Revive ×${b.revive}</strong><span>Bring back a fainted glyph at half HP.</span>`,val:'revive',dis:!b.revive||!G.party.some(m=>m.hp<=0)},
+    {html:`<strong>Eraser ×${b.eraser}</strong><span>Use it from the question card to cross out two wrong answers.</span>`,val:null,dis:true},
+    {html:`<strong>Ink Jar ×${b.jar}</strong><span>Use the Throw Ink Jar button in battle.</span>`,val:null,dis:true}
+  ],{cancel:'Close'},v=>{
+    if(v==='potion')partyPick('Use a Potion on…',m=>m.hp>0&&m.hp<m.max,i=>{const m=G.party[i];b.potion--;m.hp=Math.min(m.max,m.hp+Math.ceil(m.max/2));render();say(`${nm(m)} recovered HP.`);foeTurn()},true);
+    if(v==='revive')partyPick('Use a Revive on…',m=>m.hp<=0,i=>{const m=G.party[i];b.revive--;m.hp=Math.ceil(m.max/2);render();say(`${nm(m)} was revived!`);foeTurn()},true);
+  });
+}
+function switchAct(){partyPick('Switch to…',(m,i)=>m.hp>0&&i!==G.act,i=>{G.act=i;render();say(`Go, ${nm(A())}!`);foeTurn()},true)}
+
+/* ---------- game over ---------- */
+function gameOver(left){
+  clearInterval(timer);clearRun();$('back').hidden=true;
+  const best=Math.max(store.get('bestWave',0),G.wave);store.set('bestWave',best);
+  const hist=store.get('dom',{});for(const[k,v]of Object.entries(G.dom)){hist[k]=hist[k]||{r:0,t:0};hist[k].r+=v.r;hist[k].t+=v.t}store.set('dom',hist);
+  const rows=Object.entries(hist).sort((a,b)=>a[1].r/a[1].t-b[1].r/b[1].t),weak=rows[0],acc=G.total?Math.round(G.correct/G.total*100):0;
+  $('endIn').innerHTML=`<h2>${left?'Run ended on wave '+G.wave:'Your party fell on wave '+G.wave}</h2>
+  <p>${G.wave>=best&&G.wave>1?'New personal best! ':''}${weak?`Your weakest topic across all runs is <b style="color:var(--acc)">${weak[0]}</b> (${Math.round(weak[1].r/weak[1].t*100)}% correct). Next run, use moves of that type to practice it.`:''}</p>
+  <div class="big"><div><b>${G.wave}</b>wave reached</div><div><b>${acc}%</b>accuracy (${G.correct}/${G.total})</div><div><b>${G.caught}</b>glyphs caught</div><div><b>${G.inkTotal}</b>Ink earned</div><div><b>${G.fixedN}</b>misses fixed in Rematch</div><div><b>${best}</b>best wave</div></div>
+  <h3>Final party</h3><div class="team">${G.party.map(m=>`<div>${sprite(m.sp,{gild:m.gild,evo:m.evo})}${nm(m)} · Lv ${m.lv}</div>`).join('')}</div>
+  <h3>Accuracy by SAT topic, all runs</h3>
+  <div class="dom">${rows.map(([k,v])=>`<div class="r"><span>${k}</span><div class="bar"><i style="width:${v.r/v.t*100}%"></i></div><span>${Math.round(v.r/v.t*100)}%</span></div>`).join('')}</div>
+  <h3>This run, by College Board skill</h3>
+  <div class="dom">${Object.entries(G.sk).sort((a,b)=>a[1].r/a[1].t-b[1].r/b[1].t).map(([k,v])=>`<div class="r"><span>${k}</span><div class="bar"><i style="width:${v.r/v.t*100}%"></i></div><span>${v.r}/${v.t}</span></div>`).join('')}</div>
+  ${G.missed.length?`<details><summary>Review the ${G.missed.length} question${G.missed.length>1?'s':''} you missed</summary>${G.missed.map(m=>`<div class="miss"><p>${m.fixed?'<b style="color:var(--good)">✓ Fixed in Rematch</b> · ':''}<span style="color:var(--sup)">${m.q.k}</span></p><p>${m.q.q}</p><p>You: ${m.your} · <span class="a">Answer: ${m.q.c?'ABCD'[m.q.a]+' ('+m.q.c[m.q.a]+')':(m.q.show||m.q.n)}</span></p><p style="color:var(--mute)">${m.q.ex}</p>${TIPS[m.q.k]?`<p style="color:#ffcf4a">Strategy: ${TIPS[m.q.k]}</p>`:''}</div>`).join('')}</details>`:''}
+  <div class="btns"><button class="go" id="again">Choose a new starter</button></div>`;
+  G=null;renderStart();$('end').classList.add('on');$('end').scrollTop=0;
+}
+
+/* ---------- input ---------- */
+let armT;
+function disarm(){clearTimeout(armT);const b=$('back');b.classList.remove('arm');b.textContent='← Back to menu'}
+function leave(){clearInterval(timer);disarm();if(G&&G.total>0){$('pick').classList.remove('on');PK=null;return gameOver(true)}G=null;$('back').hidden=true;['end','pick'].forEach(k=>$(k).classList.remove('on'));renderStart();$('start').classList.add('on');window.scrollTo(0,0)}
+document.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('#back')){const b=$('back');if(b.classList.contains('arm'))return leave();b.classList.add('arm');b.textContent='Tap again to leave this run';armT=setTimeout(disarm,3000);return}
+  if(t.closest('#contRun')){const R=store.get(RUNKEY,null)||lastRun;if(R)resumeRun(JSON.parse(JSON.stringify(R)));return}
+  const st=t.closest('[data-st]');if(st){clearRun();return newGame(+st.dataset.st,st.dataset.g==='1')}
+  if(t.closest('#again')){$('end').classList.remove('on');$('start').classList.add('on');window.scrollTo(0,0);return}
+  const pi=t.closest('[data-pi]');if(pi&&PK){const i=+pi.dataset.pi,P=PK;PK=null;$('pick').classList.remove('on');P.cb(i<0?null:P.opts[i].val);return}
+  if(!G)return;
+  const mv=t.closest('[data-mv]');if(mv&&G.phase==='cmd')return useMove(+mv.dataset.mv);
+  const ac=t.closest('[data-a]');
+  if(ac){const k=ac.dataset.a;
+    if(k==='mix'){let m;if(twinOn()){store.set('twin',false);G.focus=false;m='random'}else if(G.focus){G.focus=false;store.set('twin',true);m='twin'}else{G.focus=true;m='weak'}store.set('focus',G.focus);document.querySelectorAll('[data-a="mix"]').forEach(b=>b.outerHTML=mixBtn());say(m==='weak'?'Question mix: weak spots. Most questions will now come from your weakest skills, starting next turn.':m==='twin'?'Question mix: Practice 7 Twins. Questions now come only from the set built to match your SAT Practice 7 test, starting next turn.':'Question mix: random. Questions will come from every topic, starting next turn.');return}
+    if(k==='hint'&&G.phase==='q'&&!locked&&G.bag.hint&&!G.hinted){G.bag.hint--;G.hinted=true;$('exBox').innerHTML=HINT(cur);if(cur.s!=='m'&&cur.c){const w=[0,1,2,3].filter(i=>i!==cur.a&&!xs.has(i));if(w.length){const i=w[Math.floor(Math.random()*w.length)];xs.add(i);document.querySelector(`.ch[data-i="${i}"]`).classList.add('x');if(picked===i){picked=null;$('go').disabled=true;document.querySelectorAll('.ch').forEach(x=>x.classList.remove('sel'))}}}qitems();return}
+    if(k==='eraser'&&G.phase==='q'&&cur.c&&G.bag.eraser){const w=[0,1,2,3].filter(i=>i!==cur.a&&!xs.has(i)).sort(()=>Math.random()-.5).slice(0,2);w.forEach(i=>{xs.add(i);document.querySelector(`.ch[data-i="${i}"]`).classList.add('x')});if(w.includes(picked)){picked=null;$('go').disabled=true;document.querySelectorAll('.ch').forEach(x=>x.classList.remove('sel'))}G.bag.eraser--;qitems();return}
+    if(G.phase!=='cmd')return;
+    if(k==='catch')return throwAct();
+    if(k==='switch')return switchAct();
+    if(k==='bag')return bag();
+    if(k==='chart')return pick('Type chart',chartHTML(),[],{cancel:'Close'},()=>{});
+  }
+  const x=t.closest('[data-x]');if(x&&!locked&&G.phase==='q'){const i=+x.dataset.x;if(xs.has(i))xs.delete(i);else{xs.add(i);if(picked===i){picked=null;$('go').disabled=true;x.parentElement.classList.remove('sel')}}x.parentElement.classList.toggle('x',xs.has(i));return}
+  const p=t.closest('.pick');if(p&&G.phase==='q')return choose(+p.dataset.i);
+});
+$('go').addEventListener('click',()=>{if(!G)return;if(G.phase==='q'){if(picked!=null)resolve(false)}else if(G.phase==='post'){const f=G.after;G.after=null;$('go').disabled=true;f&&f()}});
+document.addEventListener('keydown',e=>{
+  if(!G||['start','end','pick'].some(k=>$(k).classList.contains('on')))return;
+  const k=e.key.toLowerCase();
+  if(G.phase==='cmd'){const i='1234'.indexOf(k);if(i>-1&&i<A().moves.length&&ready(A(),A().moves[i]))useMove(i);return}
+  if(e.key==='Enter'){e.preventDefault();if(!$('go').disabled)$('go').click();return}
+  if(G.phase!=='q'||e.target.tagName==='INPUT'||!cur||!cur.c)return;
+  const i='abcd'.indexOf(k)>-1?'abcd'.indexOf(k):'1234'.indexOf(k);if(i>-1)choose(i);
+});
+
+$('hardMode').addEventListener('change',e=>store.set('hard',e.target.checked));
+$('focusMode').addEventListener('change',e=>store.set('focus',e.target.checked));
+$('twinMode').addEventListener('change',e=>store.set('twin',e.target.checked));
+$('sky').innerHTML=Array.from({length:26},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*55}%"></i>`).join('');
+renderStart();
+{const h=window.claude?.hot,boot=d=>{const R=d&&d.run;if(R&&!store.get(RUNKEY,null))store.set(RUNKEY,R);if(R)resumeRun(JSON.parse(JSON.stringify(R)))};if(h&&h.ready)h.ready(boot);else boot(h&&h.data)}
+}
+</script>
+</body>
+</html>
