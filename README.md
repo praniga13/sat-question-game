@@ -4,6 +4,6 @@
 
 Open `index.html` in a browser to play. No build step.
 
-- `rw*.js`: Reading & Writing question banks (`rw8.js` = Practice 7 Twins)
-- `math*.js`: randomized Math question templates (`math4.js` = Practice 7 Twins)
+- `rwn1–4.js`: Reading & Writing banks, one per SAT domain; `rw6.js`, `rw7.js`: extra R&W; `rw8.js` = Practice 7 Twins
+- `math5.js`: SAT-style math templates covering every skill; `math3.js`: extra templates; `math4.js` = Practice 7 Twins
 - `mon.js`: creatures and moves · `hints.js`, `tips.js`: hints and strategy tips

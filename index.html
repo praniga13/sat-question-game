@@ -245,13 +245,8 @@ summary{cursor:pointer;font-weight:600}
 
 <script src="mon.js"></script>
 <script src="tips.js"></script><script src="hints.js"></script>
-<script src="rw.js"></script>
-<script src="rw2.js"></script>
-<script src="rw3.js"></script>
-<script src="rw4.js"></script>
-<script src="rw5.js"></script><script src="rwfix.js"></script><script src="rw6.js"></script><script src="rw7.js"></script><script src="rw8.js"></script>
-<script src="math.js"></script>
-<script src="math2.js"></script><script src="math3.js"></script><script src="math4.js"></script>
+<script src="rwn1.js"></script><script src="rwn2.js"></script><script src="rwn3.js"></script><script src="rwn4.js"></script><script src="rw6.js"></script><script src="rw7.js"></script><script src="rw8.js"></script>
+<script src="math5.js"></script><script src="math3.js"></script><script src="math4.js"></script>
 <script>
 {
 const {TYPES:T,FORMS:F,MOVES:MV,eff,spName,sprite}=window.GLYPH;
@@ -276,9 +271,9 @@ function rwSkill(r){const [d,,p,q,c]=r;if(r[6])return r[6];
  if(/support|illustrate|weaken|quotation/i.test(q))return 'Command of Evidence: Textual';
  if(/most logically completes/.test(q))return 'Inferences';
  return 'Central Ideas and Details'}
-const RWALL=['RW','RW2','RW3','RW4','RW5','RW6','RW7','RW8'].flatMap(k=>window[k]||[]),MTALL=[...(window.MT||[]),...(window.MT2||[]),...(window.MT3||[]),...(window.MT4||[])];
+const RWALL=['RWN1','RWN2','RWN3','RWN4','RW6','RW7','RW8'].flatMap(k=>window[k]||[]),MTALL=[...(window.MT5||[]),...(window.MT3||[]),...(window.MT4||[])];
 const RWTW=new Set(window.RW8||[]);
-const QS=[...RWALL.map((r,i)=>({id:'r'+i,s:'rw',d:r[0],l:r[1],p:r[2],q:r[3],c:r[4],ex:r[5],k:rwSkill(r),tw:RWTW.has(r)})),...MTALL.map((t,i)=>({id:'m'+i,s:'m',d:t.d,l:t.l,g:t.g,k:t.k||t.d,tw:!!t.tw}))];
+const QS=[...RWALL.map((r,i)=>({id:'n'+i,s:'rw',d:r[0],l:r[1],p:r[2],q:r[3],c:r[4],ex:r[5],k:rwSkill(r),tw:RWTW.has(r)})),...MTALL.map((t,i)=>({id:'t'+i,s:'m',d:t.d,l:t.l,g:t.g,k:t.k||t.d,tw:!!t.tw}))];
 const SKILLS={};QS.forEach(q=>{const a=SKILLS[q.d]||(SKILLS[q.d]={});a[q.k]=(a[q.k]||0)+1});
 function inst(t){
   let r=null;
