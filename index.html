@@ -212,8 +212,6 @@ summary{cursor:pointer;font-weight:600}
     <div class="trio" id="heroSpr"></div>
   </div>
   <div id="cont"></div>
-  <label class="hm"><input type="checkbox" id="focusMode"> <span><b>Focus on my weak spots</b> About 3 in 4 questions come from your weakest skills (saved below). You can switch this during a run too.</span></label>
-  <label class="hm"><input type="checkbox" id="twinMode"> <span><b>Practice 7 Twins</b> Only questions built to match your SAT Practice 7 test: every Math question has a twin with new numbers each time, plus new Reading &amp; Writing passages that test the same skills.</span></label>
   <label class="hm"><input type="checkbox" id="hardMode"> <span><b>SAT Hard Mode</b> Every question is top difficulty, like the hardest questions on the real test. Rewards are the same, so it's purely for training.</span></label>
   <h3>Choose your starter</h3>
   <div class="opts" id="starters"></div>
@@ -227,7 +225,7 @@ summary{cursor:pointer;font-weight:600}
     <div><b>Types</b><p>Each of the 8 types is an SAT topic. A type deals 2× damage to the next type in the cycle and 0.5× to the one before it. Moves that match your glyph's type get +50%.</p></div>
     <div><b>Catching</b><p>After a right answer, throw an Ink Jar instead of attacking. Lower HP and fast answers mean better odds. Party of up to 6.</p></div>
     <div><b>Bosses and rewards</b><p>Every 5th wave is a crowned boss with extra HP. After each wave, pick a reward: potions, jars, revives, rare quills, move scrolls, or erasers.</p></div>
-    <div><b>Topic match and weak spots</b><p>Moves whose topic matches the question you just answered get +50% damage. Turn on "Weak spots" to get most questions from your weakest skills.</p></div>
+    <div><b>Topic match</b><p>Moves whose topic matches the question you just answered get +50% damage. Questions come at random from every SAT topic and difficulty.</p></div>
     <div><b>Focus streak</b><p>Every right answer in a row adds 1 Focus, up to 5. Each point gives +10% damage and better catch odds. A wrong answer resets it.</p></div>
     <div><b>Choose your path</b><p>After each wave, pick where to go: Battle, Elite battle, Ink Shop, Rest Spring, Study Hall, Rematch (retry questions you missed) or Mystery. Earn Ink for right answers and wins.</p></div>
     <div><b>Learn as you play</b><p>Every SAT skill has a strategy tip. It appears after a wrong answer, and a Hint gives you the formulas (Math) or the goal plus a crossed-out wrong answer (Reading &amp; Writing). Your mastery of all 30 skills is saved below.</p></div>
@@ -394,7 +392,7 @@ function renderStart(){
   $('covH').textContent=`Your skill mastery · ${nRW} Reading & Writing questions, ${nM} Math question types`;
   $('cov').innerHTML=T.map(t=>`<div><h4>${tchip(T.indexOf(t))} ${t.d}</h4><ul>${Object.entries(SKILLS[t.d]||{}).map(([k,n])=>{const v=M[k],pc=v&&v.t?Math.round(v.r/v.t*100):null;return `<li><span>${k} <small>(${n})</small></span><span class="mst"><i style="width:${pc||0}%"></i></span><b>${pc==null?'–':pc+'%'}</b></li>`}).join('')}</ul></div>`).join('');
   $('sDex').textContent=ids.length;$('sBest').textContent=store.get('bestWave',0);
-  $('hardMode').checked=!!store.get('hard',false);$('focusMode').checked=!!store.get('focus',false);$('twinMode').checked=!!store.get('twin',false);
+  $('hardMode').checked=!!store.get('hard',false);
   const R=store.get(RUNKEY,null)||lastRun;
   $('cont').innerHTML=R&&R.party&&R.party.length?`<button class="contb" id="contRun">${sprite(R.party[R.act||0].sp,{gild:R.party[R.act||0].gild,evo:R.party[R.act||0].evo})}<div><strong>Continue your run · Wave ${R.wave}</strong><span>${R.party.length} glyph${R.party.length>1?'s':''} · ${R.ink} Ink · ${R.correct}/${R.total} correct${R.hard?' · Hard Mode':''}. Picking a new starter below replaces this run.</span></div></button>`:'';
 }
@@ -434,13 +432,13 @@ const CDN=['No recharge','1-turn recharge','2-turn recharge'];
 const tickCd=m=>{if(m.cd)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]--};
 const ready=(m,id)=>!(m.cd&&m.cd[id]>0);
 const DM={1:1,2:1.2,3:1.5},LVN=['','Easy','Medium','Hard'];
-const twinOn=()=>!!store.get('twin',false);
-const mixBtn=()=>`<button class="mix" data-a="mix" title="Switch question mix">Question mix: <b>${twinOn()?'Practice 7 Twins':G.focus?'Weak spots':'Random'}</b> ⇄</button>`;
+const twinOn=()=>false;
+const mixBtn=()=>'';
 function showCmd(){
   if(!G)return;
   G.phase='cmd';clearInterval(timer);busy(false);saveRun();
   const f=G.foe;let dom,sk=null,tag='';
-  if(G.focus&&Math.random()<.75){sk=weakSkillAll();dom=SKDOM[sk];tag=' · weak spot'}else dom=pickR(T.map(t=>t.d));
+  if(false){sk=weakSkillAll();dom=SKDOM[sk];tag=' · weak spot'}else dom=pickR(T.map(t=>t.d));
   const r=Math.random(),lv=f.boss?[3]:[r<.3?1:r<.7?2:3];
   G.pend={k:'turn'};G.tb=null;
   ask(dom,lv,`Your turn · ${dom}${tag}`,sk);
@@ -780,8 +778,6 @@ document.addEventListener('keydown',e=>{
 });
 
 $('hardMode').addEventListener('change',e=>store.set('hard',e.target.checked));
-$('focusMode').addEventListener('change',e=>store.set('focus',e.target.checked));
-$('twinMode').addEventListener('change',e=>store.set('twin',e.target.checked));
 $('sky').innerHTML=Array.from({length:26},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*55}%"></i>`).join('');
 renderStart();
 {const h=window.claude?.hot,boot=d=>{const R=d&&d.run;if(R&&!store.get(RUNKEY,null))store.set(RUNKEY,R);if(R)resumeRun(JSON.parse(JSON.stringify(R)))};if(h&&h.ready)h.ready(boot);else boot(h&&h.data)}
