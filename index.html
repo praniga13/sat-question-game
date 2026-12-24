@@ -212,7 +212,6 @@ summary{cursor:pointer;font-weight:600}
     <div class="trio" id="heroSpr"></div>
   </div>
   <div id="cont"></div>
-  <label class="hm"><input type="checkbox" id="hardMode"> <span><b>SAT Hard Mode</b> Every question is top difficulty, like the hardest questions on the real test. Rewards are the same, so it's purely for training.</span></label>
   <h3>Choose your starter</h3>
   <div class="opts" id="starters"></div>
   <h3 id="dexH">Your Glyphdex</h3>
@@ -392,13 +391,13 @@ function renderStart(){
   $('covH').textContent=`Your skill mastery · ${nRW} Reading & Writing questions, ${nM} Math question types`;
   $('cov').innerHTML=T.map(t=>`<div><h4>${tchip(T.indexOf(t))} ${t.d}</h4><ul>${Object.entries(SKILLS[t.d]||{}).map(([k,n])=>{const v=M[k],pc=v&&v.t?Math.round(v.r/v.t*100):null;return `<li><span>${k} <small>(${n})</small></span><span class="mst"><i style="width:${pc||0}%"></i></span><b>${pc==null?'–':pc+'%'}</b></li>`}).join('')}</ul></div>`).join('');
   $('sDex').textContent=ids.length;$('sBest').textContent=store.get('bestWave',0);
-  $('hardMode').checked=!!store.get('hard',false);
+  
   const R=store.get(RUNKEY,null)||lastRun;
-  $('cont').innerHTML=R&&R.party&&R.party.length?`<button class="contb" id="contRun">${sprite(R.party[R.act||0].sp,{gild:R.party[R.act||0].gild,evo:R.party[R.act||0].evo})}<div><strong>Continue your run · Wave ${R.wave}</strong><span>${R.party.length} glyph${R.party.length>1?'s':''} · ${R.ink} Ink · ${R.correct}/${R.total} correct${R.hard?' · Hard Mode':''}. Picking a new starter below replaces this run.</span></div></button>`:'';
+  $('cont').innerHTML=R&&R.party&&R.party.length?`<button class="contb" id="contRun">${sprite(R.party[R.act||0].sp,{gild:R.party[R.act||0].gild,evo:R.party[R.act||0].evo})}<div><strong>Continue your run · Wave ${R.wave}</strong><span>${R.party.length} glyph${R.party.length>1?'s':''} · ${R.ink} Ink · ${R.correct}/${R.total} correct. Picking a new starter below replaces this run.</span></div></button>`:'';
 }
 function resumeRun(R){
   if(!R||!R.party||!R.party.length)return false;
-  G=Object.assign(R,{used:new Set(R.used||[]),after:null,pend:null,quiz:null,learnQ:[]});lastRun=R;
+  G=Object.assign(R,{hard:false,used:new Set(R.used||[]),after:null,pend:null,quiz:null,learnQ:[]});lastRun=R;
   hud();['start','end','pick'].forEach(k=>$(k).classList.remove('on'));$('back').hidden=false;disarm();window.scrollTo(0,0);
   const b=biome(G.wave);$('arena').style.background=`linear-gradient(${b[1]} 62%,${b[2]} 62%)`;$('jar').className='';$('jar').innerHTML='';
   if(A().hp<=0){const i=G.party.findIndex(m=>m.hp>0);if(i<0){G.party.forEach(m=>m.hp=Math.max(1,m.hp))}else G.act=i}
@@ -406,7 +405,7 @@ function resumeRun(R){
 }
 function newGame(sp,gild){
   const s=mk(sp,5,{gild});
-  G={wave:0,ink:0,inkTotal:0,streak:0,elite:false,goldNext:false,quiz:null,target:null,fixedN:0,party:[s],act:0,foe:null,bag:{potion:3,revive:1,jar:5,eraser:2,hint:2},used:new Set(),dom:{},sk:{},missed:[],correct:0,total:0,caught:0,learnQ:[],phase:'cmd',after:null,hard:!!store.get('hard',false),focus:!!store.get('focus',false),tb:null};
+  G={wave:0,ink:0,inkTotal:0,streak:0,elite:false,goldNext:false,quiz:null,target:null,fixedN:0,party:[s],act:0,foe:null,bag:{potion:3,revive:1,jar:5,eraser:2,hint:2},used:new Set(),dom:{},sk:{},missed:[],correct:0,total:0,caught:0,learnQ:[],phase:'cmd',after:null,hard:false,focus:!!store.get('focus',false),tb:null};
   dexAdd(sp,gild);hud();
   ['start','end','pick'].forEach(k=>$(k).classList.remove('on'));
   $('back').hidden=false;disarm();window.scrollTo(0,0);
@@ -777,7 +776,6 @@ document.addEventListener('keydown',e=>{
   const i='abcd'.indexOf(k)>-1?'abcd'.indexOf(k):'1234'.indexOf(k);if(i>-1)choose(i);
 });
 
-$('hardMode').addEventListener('change',e=>store.set('hard',e.target.checked));
 $('sky').innerHTML=Array.from({length:26},()=>`<i style="left:${Math.random()*100}%;top:${Math.random()*55}%"></i>`).join('');
 renderStart();
 {const h=window.claude?.hot,boot=d=>{const R=d&&d.run;if(R&&!store.get(RUNKEY,null))store.set(RUNKEY,R);if(R)resumeRun(JSON.parse(JSON.stringify(R)))};if(h&&h.ready)h.ready(boot);else boot(h&&h.data)}
