@@ -153,6 +153,13 @@ main{max-width:1000px;margin:14px auto 40px;padding:0 14px}
 .inner .tip p,.inner .tip b{color:#3b2f00}
 .hm{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);cursor:pointer}.hm input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#ff8a3d}.hm b{display:block}.hm span{font-size:15px;line-height:1.45}#cont .contb{display:flex;align-items:center;gap:14px;width:100%;margin:14px 0 4px;padding:14px 18px;border-radius:14px;border:2px solid #ffcf4a;background:#2a2252;color:#fff;font:inherit;text-align:left;cursor:pointer}#cont .contb svg{width:56px;height:56px;flex:none}#cont .contb strong{display:block;font-size:18px}#cont .contb span{color:#d9d4ff;font-size:14px}
 .hint .fcard{background:#fffdf5;border:1px solid #f1d78a;border-radius:10px;padding:8px 12px;margin-top:8px}.hint .fcard i{font-style:normal;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#8a6500}.hint .fm{font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.6;margin:4px 0;color:#2a2000}.hint .fcard p{font-size:14px;margin:2px 0 0}.hint .rules{margin:6px 0 0;padding-left:20px}.hint .rules li{margin:4px 0;color:#3b2f00}.inner .hint .rules b,.hint .rules b,.hint .goal b{display:inline;margin:0;color:#7a4b00}.hint p b{display:inline;margin:0;color:#7a4b00}.hint .claim{font-style:italic}.hint .xnote{font-size:13px;margin-top:6px;opacity:.85}
+.prog{background:#211c40;border:1px solid #4d3f92;border-radius:14px;padding:16px 18px;margin:8px 0 18px}
+.prog .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.prog .tile{background:#2a2252;border-radius:10px;padding:10px 12px}.prog .tile small{display:block;color:var(--mute);font-size:12px}.prog .tile b{font-size:24px}.prog .tile em{font-style:normal;font-size:13px;margin-left:6px}
+.prog .up{color:var(--good)}.prog .dn{color:#ff8a8d}.prog .flat{color:var(--mute)}
+.prog .days{display:flex;align-items:flex-end;gap:4px;height:70px;margin-top:12px}.prog .days div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:10px;color:var(--mute);height:100%}
+.prog .days i{display:block;width:100%;max-width:26px;background:var(--sup);border-radius:3px 3px 0 0;min-height:2px}
+.prog p{margin:10px 0 0;font-size:13px;color:var(--mute)}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 24px}
 .rules div{border-top:2px solid #4d3f92;padding-top:8px}
 .rules b{color:var(--sup)}
@@ -214,6 +221,8 @@ summary{cursor:pointer;font-weight:600}
   <div id="cont"></div>
   <h3>Choose your starter</h3>
   <div class="opts" id="starters"></div>
+  <h3>Your progress</h3>
+  <div class="prog" id="prog"></div>
   <h3 id="dexH">Your Glyphdex</h3>
   <p id="dexP"></p>
   <div class="dex" id="dex"></div>
@@ -242,8 +251,8 @@ summary{cursor:pointer;font-weight:600}
 
 <script src="mon.js"></script>
 <script src="tips.js"></script><script src="hints.js"></script>
-<script src="rwn1.js"></script><script src="rwn2.js"></script><script src="rwn3.js"></script><script src="rwn4.js"></script><script src="rw6.js"></script><script src="rw7.js"></script><script src="rw8.js"></script>
-<script src="math5.js"></script><script src="math3.js"></script><script src="math4.js"></script>
+<script src="rwn1.js"></script><script src="rwn2.js"></script><script src="rwn3.js"></script><script src="rwn4.js"></script><script src="rwn5.js"></script><script src="rw8.js"></script>
+<script src="math5.js"></script><script src="math4.js"></script><script src="math6.js"></script>
 <script>
 {
 const {TYPES:T,FORMS:F,MOVES:MV,eff,spName,sprite}=window.GLYPH;
@@ -268,9 +277,14 @@ function rwSkill(r){const [d,,p,q,c]=r;if(r[6])return r[6];
  if(/support|illustrate|weaken|quotation/i.test(q))return 'Command of Evidence: Textual';
  if(/most logically completes/.test(q))return 'Inferences';
  return 'Central Ideas and Details'}
-const RWALL=['RWN1','RWN2','RWN3','RWN4','RW6','RW7','RW8'].flatMap(k=>window[k]||[]),MTALL=[...(window.MT5||[]),...(window.MT3||[]),...(window.MT4||[])];
+const RWALL=[],MTALL=[];['RWN1','RWN2','RWN3','RWN4','RWN5','RW8'].forEach(k=>(window[k]||[]).forEach((r,i)=>{r.key=k+':'+i;RWALL.push(r)}));['MT5','MT4','MT6'].forEach(k=>(window[k]||[]).forEach((t,i)=>{t.key=k+':'+i;MTALL.push(t)}));
+/* Seen history is stored per question (bank:index), so it survives updates. Convert the older position-based history once. */
+(()=>{if(store.get('seenv',0)>=2)return;const old=store.get('seen',{}),nu={};const L=[['RWN1',42],['RWN2',40],['RWN3',40],['RWN4',34],['RW6',36],['RW7',22],['RW8',29]],M=[['MT5',55],['MT3',23],['MT4',44]];
+ const map=(id,list)=>{let n=+id.slice(1);for(const[k,c]of list){if(n<c)return k+':'+n;n-=c}return null};
+ for(const[id,v]of Object.entries(old)){const k=/^n\d+$/.test(id)?map(id,L):/^t\d+$/.test(id)?map(id,M):/:/.test(id)?id:null;if(k)nu[k]=(nu[k]||0)+v}
+ store.set('seen',nu);store.set('seenv',2)})();
 const RWTW=new Set(window.RW8||[]);
-const QS=[...RWALL.map((r,i)=>({id:'n'+i,s:'rw',d:r[0],l:r[1],p:r[2],q:r[3],c:r[4],ex:r[5],k:rwSkill(r),tw:RWTW.has(r)})),...MTALL.map((t,i)=>({id:'t'+i,s:'m',d:t.d,l:t.l,g:t.g,k:t.k||t.d,tw:!!t.tw}))];
+const QS=[...RWALL.map((r,i)=>({id:r.key,s:'rw',d:r[0],l:r[1],p:r[2],q:r[3],c:r[4],ex:r[5],k:rwSkill(r),tw:RWTW.has(r)})),...MTALL.map((t,i)=>({id:t.key,s:'m',d:t.d,l:t.l,g:t.g,k:t.k||t.d,tw:!!t.tw}))];
 const SKILLS={};QS.forEach(q=>{const a=SKILLS[q.d]||(SKILLS[q.d]={});a[q.k]=(a[q.k]||0)+1});
 function inst(t){
   let r=null;
@@ -290,8 +304,35 @@ function domScore(d,M){let r=0,t=0;for(const k in SKILLS[d]){const v=M[k];if(v){
 function pickTarget(){const M=mast();return pickR(shuf(T.map(t=>t.d)).sort((a,b)=>domScore(a,M)-domScore(b,M)).slice(0,2))}
 function leanSkill(dom){if(Math.random()<.5)return null;const M=mast(),ks=Object.keys(SKILLS[dom]),w=ks.map(k=>1.15-score(k,M));let x=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<ks.length;i++){x-=w[i];if(x<=0)return ks[i]}return ks[0]}
 const tipHTML=k=>TIPS[k]?`<div class="tip"><b>Strategy · ${k}</b><p>${TIPS[k]}</p></div>`:'';
+/* ---------- progress tracking ---------- */
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function logAns(q,ok){const L=store.get('log',[]);L.push({d:dayKey(),s:q.s,l:q.l,o:ok?1:0});if(L.length>5000)L.splice(0,L.length-5000);store.set('log',L)}
+const accOf=a=>a.length?Math.round(a.reduce((x,y)=>x+y.o,0)/a.length*100):null;
+function estScore(a){if(a.length<10)return null;const W=[0,.55,.8,1];const v=a.reduce((x,y)=>x+(y.o?W[y.l]||1:0),0)/a.length;return Math.round((200+600*v)/10)*10}
+function progHTML(){
+  const L=store.get('log',[]);const seen=store.get('seen',{});
+  const left=s=>QS.filter(q=>q.s===s&&!seen[q.id]).length;
+  const fresh=`<p>New questions you haven't seen yet: <b>${left('rw')}</b> Reading &amp; Writing and <b>${left('m')}</b> Math question types. You won't get a repeat until you've seen all of them.</p>`;
+  if(L.length<5)return `<p style="margin:0">Start a run and answer some questions. Your accuracy trend, hard-question accuracy and estimated SAT scores will show up here.</p>`+fresh;
+  const last=L.slice(-50),prev=L.slice(-100,-50);const a1=accOf(last),a0=accOf(prev);
+  const tr=a0==null?'':a1>a0?`<em class="up">▲ ${a1-a0} pts</em>`:a1<a0?`<em class="dn">▼ ${a0-a1} pts</em>`:`<em class="flat">no change</em>`;
+  const hard=L.filter(x=>x.l===3).slice(-40),hAcc=accOf(hard);
+  const rw=estScore(L.filter(x=>x.s==='rw').slice(-60)),m=estScore(L.filter(x=>x.s==='m').slice(-60));
+  const days=[...new Set(L.map(x=>x.d))].slice(-14);
+  const bars=days.map(d=>{const a=L.filter(x=>x.d===d),p=accOf(a);return `<div title="${d}: ${p}% of ${a.length}"><span>${p}%</span><i style="height:${Math.max(2,p*0.5)}px"></i>${d.slice(5).replace('-','/')}</div>`}).join('');
+  return `<div class="tiles">
+   <div class="tile"><small>Accuracy, last ${last.length} answers</small><b>${a1}%</b>${tr}</div>
+   <div class="tile"><small>Hard questions, last ${hard.length}</small><b>${hAcc==null?'–':hAcc+'%'}</b></div>
+   <div class="tile"><small>Estimated R&amp;W score</small><b>${rw||'–'}</b></div>
+   <div class="tile"><small>Estimated Math score</small><b>${m||'–'}</b></div>
+   <div class="tile"><small>Questions answered</small><b>${L.length}</b></div></div>
+   <div class="days">${bars}</div>
+   <p>The arrow compares your last 50 answers with the 50 before them. Bars show daily accuracy for your last ${days.length} day${days.length>1?'s':''} of practice. The estimated scores are rough: they come from your last 60 answers in each section, and hard questions count more. They need at least 10 answers in a section.</p>`+fresh}
 function pickQ(dom,lv,sk){
+  const seen0=store.get('seen',{});
+  if(sk&&!QS.some(q=>q.d===dom&&q.k===sk&&!seen0[q.id]))sk=null;
   let all=QS.filter(q=>q.d===dom&&(!sk||q.k===sk));if(!all.length)return pickQ(dom,lv);
+  {const fresh=all.filter(q=>!seen0[q.id]&&!G.used.has(q.id));if(fresh.length){const atL=fresh.filter(q=>lv.includes(q.l));const t=pickR(atL.length?atL:fresh);G.used.add(t.id);seen0[t.id]=1;store.set('seen',seen0);return inst(t)}}
   if(twinOn()){const tw=all.filter(q=>q.tw);if(tw.length)all=tw;else if(sk)return pickQ(dom,lv)}
   let pool=all.filter(q=>!G.used.has(q.id)&&lv.includes(q.l));
   if(!pool.length&&(G.hard||dom&&all[0]&&all[0].s==='m')){const atL=all.filter(q=>lv.includes(q.l));if(atL.length){atL.forEach(q=>G.used.delete(q.id));pool=atL}}
@@ -390,6 +431,7 @@ function renderStart(){
   const M=mast();
   $('covH').textContent=`Your skill mastery · ${nRW} Reading & Writing questions, ${nM} Math question types`;
   $('cov').innerHTML=T.map(t=>`<div><h4>${tchip(T.indexOf(t))} ${t.d}</h4><ul>${Object.entries(SKILLS[t.d]||{}).map(([k,n])=>{const v=M[k],pc=v&&v.t?Math.round(v.r/v.t*100):null;return `<li><span>${k} <small>(${n})</small></span><span class="mst"><i style="width:${pc||0}%"></i></span><b>${pc==null?'–':pc+'%'}</b></li>`}).join('')}</ul></div>`).join('');
+  $('prog').innerHTML=progHTML();
   $('sDex').textContent=ids.length;$('sBest').textContent=store.get('bestWave',0);
   
   const R=store.get(RUNKEY,null)||lastRun;
@@ -438,7 +480,7 @@ function showCmd(){
   G.phase='cmd';clearInterval(timer);busy(false);saveRun();
   const f=G.foe;let dom,sk=null,tag='';
   if(false){sk=weakSkillAll();dom=SKDOM[sk];tag=' · weak spot'}else dom=pickR(T.map(t=>t.d));
-  const r=Math.random(),lv=f.boss?[3]:[r<.3?1:r<.7?2:3];
+  const r=Math.random(),lv=f.boss?[3]:[r<.1?1:r<.4?2:3];
   G.pend={k:'turn'};G.tb=null;
   ask(dom,lv,`Your turn · ${dom}${tag}`,sk);
 }
@@ -511,7 +553,7 @@ async function resolve(timeout){
   let ok=false;if(!timeout)ok=cur.c?picked===cur.a:Math.abs(num(picked)-cur.n)<0.001;
   const fast=ok&&tLeft>tMax/2;
   G.total++;const dm=G.dom[cur.d]||(G.dom[cur.d]={r:0,t:0});dm.t++;const sk=G.sk[cur.k]||(G.sk[cur.k]={r:0,t:0});sk.t++;if(ok){dm.r++;sk.r++;G.correct++}
-  const M=mast();M[cur.k]=M[cur.k]||{r:0,t:0};M[cur.k].t++;if(ok)M[cur.k].r++;store.set('skill',M);
+  const M=mast();M[cur.k]=M[cur.k]||{r:0,t:0};M[cur.k].t++;if(ok)M[cur.k].r++;store.set('skill',M);logAns(cur,ok);
   const p0=G.pend;
   let ink=ok?(p0.k==='turn'?[0,5,7,10][cur.l]:5)+(fast?3:0):0;if(ink)addInk(ink);
   const prevStreak=G.streak;G.streak=ok?Math.min(5,G.streak+1):0;renderP();
