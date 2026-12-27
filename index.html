@@ -251,8 +251,8 @@ summary{cursor:pointer;font-weight:600}
 
 <script src="mon.js"></script>
 <script src="tips.js"></script><script src="hints.js"></script>
-<script src="rwn1.js"></script><script src="rwn2.js"></script><script src="rwn3.js"></script><script src="rwn4.js"></script><script src="rwn5.js"></script><script src="rw8.js"></script>
-<script src="math5.js"></script><script src="math4.js"></script><script src="math6.js"></script>
+<script src="rwp1.js"></script><script src="rwp2.js"></script><script src="rwp3.js"></script><script src="rwp4.js"></script>
+<script src="mathp1.js"></script><script src="mathp2.js"></script>
 <script>
 {
 const {TYPES:T,FORMS:F,MOVES:MV,eff,spName,sprite}=window.GLYPH;
@@ -277,14 +277,13 @@ function rwSkill(r){const [d,,p,q,c]=r;if(r[6])return r[6];
  if(/support|illustrate|weaken|quotation/i.test(q))return 'Command of Evidence: Textual';
  if(/most logically completes/.test(q))return 'Inferences';
  return 'Central Ideas and Details'}
-const RWALL=[],MTALL=[];['RWN1','RWN2','RWN3','RWN4','RWN5','RW8'].forEach(k=>(window[k]||[]).forEach((r,i)=>{r.key=k+':'+i;RWALL.push(r)}));['MT5','MT4','MT6'].forEach(k=>(window[k]||[]).forEach((t,i)=>{t.key=k+':'+i;MTALL.push(t)}));
+const RWALL=[],MTALL=[];['RWP1','RWP2','RWP3','RWP4'].forEach(k=>(window[k]||[]).forEach((r,i)=>{r.key=k+':'+i;RWALL.push(r)}));['MTP1','MTP2'].forEach(k=>(window[k]||[]).forEach((t,i)=>{t.key=k+':'+i;MTALL.push(t)}));
 /* Seen history is stored per question (bank:index), so it survives updates. Convert the older position-based history once. */
 (()=>{if(store.get('seenv',0)>=2)return;const old=store.get('seen',{}),nu={};const L=[['RWN1',42],['RWN2',40],['RWN3',40],['RWN4',34],['RW6',36],['RW7',22],['RW8',29]],M=[['MT5',55],['MT3',23],['MT4',44]];
  const map=(id,list)=>{let n=+id.slice(1);for(const[k,c]of list){if(n<c)return k+':'+n;n-=c}return null};
  for(const[id,v]of Object.entries(old)){const k=/^n\d+$/.test(id)?map(id,L):/^t\d+$/.test(id)?map(id,M):/:/.test(id)?id:null;if(k)nu[k]=(nu[k]||0)+v}
  store.set('seen',nu);store.set('seenv',2)})();
-const RWTW=new Set(window.RW8||[]);
-const QS=[...RWALL.map((r,i)=>({id:r.key,s:'rw',d:r[0],l:r[1],p:r[2],q:r[3],c:r[4],ex:r[5],k:rwSkill(r),tw:RWTW.has(r)})),...MTALL.map((t,i)=>({id:t.key,s:'m',d:t.d,l:t.l,g:t.g,k:t.k||t.d,tw:!!t.tw}))];
+const QS=[...RWALL.map((r,i)=>({id:r.key,s:'rw',d:r[0],l:r[1],p:r[2],q:r[3],c:r[4],ex:r[5],k:rwSkill(r),tw:false})),...MTALL.map((t,i)=>({id:t.key,s:'m',d:t.d,l:t.l,g:t.g,k:t.k||t.d,tw:!!t.tw}))];
 const SKILLS={};QS.forEach(q=>{const a=SKILLS[q.d]||(SKILLS[q.d]={});a[q.k]=(a[q.k]||0)+1});
 function inst(t){
   let r=null;

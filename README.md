@@ -4,6 +4,11 @@
 
 Open `index.html` in a browser to play. No build step.
 
-- `rwn1–5.js`: Reading & Writing banks (`rwn5.js` = hard set); `rw8.js` = Practice 7 Twins
-- `math5.js`: SAT-style math templates covering every skill; `math6.js`: hard templates in the style of Practice 7; `math4.js` = Practice 7 Twins
+All questions are modeled on one full digital-SAT practice test (2 Reading & Writing modules + 2 Math modules). Each original question has **three new questions** at the same difficulty: one close to the original, one asking the same skill a different way (different context or format: table, graph, word problem, bare equation), and often one from a neighboring skill. Every question is original; nothing is copied from the test.
+
+- `rwp1.js`, `rwp2.js`: Reading & Writing Module 1 (questions 1–14, 15–27), 81 questions
+- `rwp3.js`, `rwp4.js`: Reading & Writing Module 2, the harder module (questions 1–14, 15–27), 81 questions
+- `mathp1.js`: Math Module 1, 66 templates (also defines the official math skill names, so it loads first)
+- `mathp2.js`: Math Module 2, the harder module, 66 templates
+- Math numbers are randomized on every attempt.
 - `mon.js`: creatures and moves · `hints.js`, `tips.js`: hints and strategy tips
