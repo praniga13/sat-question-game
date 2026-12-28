@@ -344,13 +344,13 @@ function pickQ(dom,lv,sk){
 
 /* ---------- glyphs ---------- */
 let G=null,cur=null,picked=null,locked=false,xs=new Set(),timer,tLeft,tMax;
-const need=lv=>lv*12;
+const need=lv=>Math.round(10+lv*lv*1.2);
 const cov=m=>(m.t+1+(m.f%7))%8;
 const nm=m=>spName(m.sp,m.evo);
 const A=()=>G.party[G.act];
 function stats(m){
   const b=F[m.f].b,k=(m.gild?1.1:1)*(m.evo?1.1:1);
-  m.max=Math.floor((Math.floor(2*b[0]*m.lv/100)+m.lv+10)*k*(m.boss?1.7:1));
+  m.max=Math.floor((Math.floor(2*b[0]*m.lv/100)+m.lv+10)*k*(m.boss?1.9:1));
   m.atk=Math.floor((Math.floor(2*b[1]*m.lv/100)+5)*k);
   m.def=Math.floor((Math.floor(2*b[2]*m.lv/100)+5)*k);
 }
@@ -457,7 +457,7 @@ function newGame(sp,gild){
 function nextWave(){
   if(!G)return;
   G.wave++;G.quiz=null;
-  const boss=G.wave%5===0,elite=!boss&&G.elite,sp=rnd(0,159),lv=Math.max(2,1+Math.floor(G.wave*.75)+rnd(0,1))+(boss?2:0)+(elite?3:0);G.elite=false;
+  const boss=G.wave%5===0,elite=!boss&&G.elite,sp=rnd(0,159),top=Math.max(...G.party.map(m=>m.lv)),lv=Math.max(1+G.wave+rnd(0,1),top-2+rnd(0,2))+(boss?3:0)+(elite?3:0);G.elite=false;
   const gild=!boss&&(G.goldNext||Math.random()<(elite?1/6:1/24));G.goldNext=false;
   G.foe=mk(sp,lv,{boss,gild});G.foe.elite=elite;if(elite){G.foe.max=Math.round(G.foe.max*1.3);G.foe.hp=G.foe.max}
   G.party.forEach(m=>m.cd={});
@@ -573,7 +573,7 @@ async function resolve(timeout){
 async function foeTurn(){
   G.party.forEach(tickCd);tickCd(G.foe);
   const fm=G.foe.moves.filter(id=>ready(G.foe,id)),fid=pickR(fm.length?fm:G.foe.moves);if(MV[fid].tier){G.foe.cd=G.foe.cd||{};G.foe.cd[fid]=MV[fid].tier+1}
-  const g=G,f=G.foe,a=A(),mv=MV[fid],e=eff(mv.t,a.t),d=Math.max(1,Math.round(dmg(f,a,mv,false)*.6));
+  const g=G,f=G.foe,a=A(),mv=MV[fid],e=eff(mv.t,a.t),d=Math.max(1,Math.round(dmg(f,a,mv,false)*(f.boss?.9:.75)));
   G.phase='anim';busy(true);await wait(150);if(G!==g)return;
   say(`${f.boss?'Boss':'Wild'} ${nm(f)} used ${mv.n}!${effTxt(e)}`);anim($('eWrap'),'lungeE');await wait(250);if(G!==g)return;
   a.hp=Math.max(0,a.hp-d);anim($('pS'),'hit');pop('-'+d,$('pS'),'#e5484d');render();
@@ -630,10 +630,10 @@ function learnPrompt(m,id,cb){
 async function win(){
   const g=G,f=G.foe;say(`${f.boss?'Boss':'Wild'} ${nm(f)} fainted!`);anim($('eS'),'faint');await wait(800);if(G!==g)return;
   const gain=Math.round((16+f.lv*8)*(f.boss?2.5:1)*(f.elite?1.5:1)),msgs=[],ink=(10+(f.boss?40:0))*(f.elite?2:1);addInk(ink);if(f.elite)G.bag.jar+=2;
-  G.party.forEach((m,i)=>{if(m.hp>0)gainXp(m,i===G.act?gain:Math.round(gain*.5),msgs)});
-  if(f.boss)G.party.forEach(m=>m.hp=m.max);else G.party.forEach(m=>{if(m.hp>0)m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.2))});
+  G.party.forEach((m,i)=>{if(m.hp>0)gainXp(m,Math.round((i===G.act?gain:gain*.5)*Math.min(1.2,Math.max(.25,f.lv/m.lv))),msgs)});
+  if(f.boss)G.party.forEach(m=>m.hp=m.max);else G.party.forEach(m=>{if(m.hp>0)m.hp=Math.min(m.max,m.hp+Math.ceil(m.max*.15))});
   render();
-  say(`+${ink} Ink${f.elite?' and 2 Ink Jars':''}! ${nm(A())} gained ${gain} XP.${msgs.length?' '+msgs.join(' '):''}${f.boss?' Boss defeated! Your whole party was healed.':' Your party rested and recovered some HP.'}`);
+  say(`+${ink} Ink${f.elite?' and 2 Ink Jars':''}! ${nm(A())} gained ${gain} XP.${msgs.length?' '+msgs.join(' '):''}${f.boss?' Boss defeated! Your whole party was healed.':' Your party rested and recovered a little HP.'}`);
   post(()=>processLearn(reward),'Collect reward');
 }
 const REW=[
