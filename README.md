@@ -11,4 +11,5 @@ All questions are modeled on one full digital-SAT practice test (2 Reading & Wri
 - `mathp1.js`: Math Module 1, 66 templates (also defines the official math skill names, so it loads first)
 - `mathp2.js`: Math Module 2, the harder module, 66 templates
 - Math numbers are randomized on every attempt.
+- `g3d.js`: the 3D battle arena and 3D glyph models (three.js r128 from cdnjs); falls back to flat sprites without WebGL
 - `mon.js`: creatures and moves · `hints.js`, `tips.js`: hints and strategy tips
